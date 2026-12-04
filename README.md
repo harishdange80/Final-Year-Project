@@ -3,11 +3,11 @@
 > [!WARNING]
 > **Authorized Use Only:** SecureXon is designed for educational purposes, security research, and authorized penetration testing. Do not run scans against targets without prior written consent.
 
-SecureXon is a production-ready, security reconnaissance and vulnerability scanning suite built using Flask. It features a fully-realized neon-cyberpunk terminal interface, secure multi-user authentication, concurrent background scan queues, detailed PDF/JSON reporting, and an **AI-powered SOC (Security Operations Center) Analyst** powered by Google Gemini to analyze scan reports and guide remediation.
+SecureXon is a cybersecurity toolkit project concept for reconnaissance and vulnerability scanning, with a proposed Flask web application, reporting, and AI-assisted security analysis.
 
 ---
 
-## 🚀 Key Features
+## 🚀 Planned Features
 
 - **🌐 Advanced Reconnaissance Modules:**
   - **DNS Lookup:** Resolves hostnames to IP addresses.
@@ -31,7 +31,7 @@ SecureXon is a production-ready, security reconnaissance and vulnerability scann
 
 ---
 
-## 🛠️ Tech Stack & Architecture
+## 🛠️ Proposed Tech Stack & Architecture
 
 - **Backend:** Flask (Python 3)
 - **Database:** SQLite3 (custom lightweight storage wrapper)
@@ -42,66 +42,19 @@ SecureXon is a production-ready, security reconnaissance and vulnerability scann
 
 ---
 
-## ⚡ Quick Start
+## ⚡ Getting Started
 
-### 1. Clone & Navigate
+> [!NOTE]
+> **Repository status:** This repository currently contains the project documentation; application source files and dependency manifests are not present yet. The features, architecture, API routes, and security controls below describe the proposed scope. Setup instructions will be added when the source code is available.
+
+When implementation files are added, clone the repository with:
+
 ```bash
-cd "d:\Gemini Project\Final Year Project\SecureXon"
+git clone https://github.com/harishdange80/Final-Year-Project.git
+cd Final-Year-Project
 ```
 
-### 2. Set Up Virtual Environment & Dependencies
-Create and activate the virtual environment to keep your packages isolated.
-
-**On Windows (PowerShell):**
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-
-**On Windows (CMD):**
-```cmd
-python -m venv venv
-venv\Scripts\activate.bat
-```
-
-**On Linux/macOS:**
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-Install packages:
-```bash
-pip install -r requirements.txt
-```
-
-> [!IMPORTANT]
-> **Troubleshooting `Cannot find module urllib3.util.retry` / Missing Dependencies:**
->
-> If you experience dependency issues (e.g., Python cannot find `urllib3` or `requests`):
-> 1. Make sure your virtual environment is **active** (look for `(venv)` in your terminal prompt).
-> 2. If using an IDE (like VS Code or Cursor), open the Command Palette (`Ctrl + Shift + P`), select **Python: Select Interpreter**, and point it to the local virtual environment interpreter: `d:\Gemini Project\Final Year Project\SecureXon\venv\Scripts\python.exe`.
-
-### 3. Environment Configuration
-Create a `.env` file from the provided template:
-```bash
-copy .env.example .env
-```
-Open `.env` and set your secrets:
-- `SECRET_KEY`: A strong, random key to secure user sessions and CSRF tokens.
-- `GEMINI_API_KEY`: *(Optional)* Your Google AI Gemini key to activate the SOC Analyst chat feature.
-- `SHODAN_API_KEY`: *(Optional)* For integration with Shodan intelligence.
-
-### 4. Run the Toolkit
-Start the Flask development server:
-```bash
-python run.py
-```
-Open **`http://127.0.0.1:5000`** in your browser.
-
----
-
-## 📂 Project Structure
+## 📂 Planned Project Structure
 
 ```
 SecureXon/
@@ -164,7 +117,7 @@ SecureXon/
 
 ---
 
-## 📡 API Reference
+## 📡 Planned API Reference
 
 ### User Authentication
 
@@ -240,7 +193,7 @@ Queries the AI security assistant regarding a scan result.
 
 ---
 
-## 🔒 Security Configuration Details
+## 🔒 Planned Security Configuration
 
 1. **PBKDF2-SHA256 Hashing:** All password secrets are stored as secure hashes, generated dynamically using standard Werkzeug security utilities.
 2. **SSRF Guard:** All target hostnames resolve to an IP address, which is validated against local/private network ranges before the request is dispatched.
