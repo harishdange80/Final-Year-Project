@@ -45,9 +45,9 @@ SecureXon is a cybersecurity toolkit project concept for reconnaissance and vuln
 ## ⚡ Getting Started
 
 > [!NOTE]
-> **Repository status:** This repository currently contains the project documentation; application source files and dependency manifests are not present yet. The features, architecture, API routes, and security controls below describe the proposed scope. Setup instructions will be added when the source code is available.
+> **Repository status:** This repository contains the project overview and its first source module, `app/utils/validators.py`. The main application entry point, dependencies, and remaining modules are not present yet. The features, architecture, API routes, and security controls below describe the proposed scope. Run instructions will be added when the application entry point and dependencies are available.
 
-When implementation files are added, clone the repository with:
+To inspect the current code, clone the repository with:
 
 ```bash
 git clone https://github.com/harishdange80/Final-Year-Project.git
