@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}SOC Analyst Hub — SecureXon{% endblock %}
+{% block content %}
+
+<div class="dash-header">
+  <div>
+    <p class="dash-greeting">SYSTEM INTELLIGENCE</p>
+    <h2 class="dash-title">SOC Analyst Hub</h2>
+  </div>
+</div>
+
+<div class="analyst-layout">
+  
+  <!-- Left Column: Assets & Tools -->
+  <div class="analyst-sidebar">
+    
+    <!-- Scanned Assets Card -->
+    <div class="card" style="margin-bottom:0;">
+      <div class="card-header">
+        <span class="card-title">Scanned Assets</span>
+      </div>
+      <div id="assetList" class="asset-list">
+        <p class="muted" style="padding:1rem 0;">Loading assets...</p>
+      </div>
+    </div>
+    
+    <!-- reconnaissance Tools Card -->
+    <div class="card" style="margin-bottom:0;">
+      <div class="card-header">
+        <span class="card-title">Audit Tools</span>
+      </div>
+      <div class="tool-list">
+        <div class="tool-item" onclick="showToolDetails('ip_details')">
+          <div class="tool-icon-wrapper" style="color:var(--secondary)">◈</div>
+          <div class="tool-details">
+            <span class="tool-title">IP & Domain Details</span>
+            <span class="tool-desc">Geolocation & status audit</span>
+          </div>
+        </div>
+        <div class="tool-item" onclick="showToolDetails('port_scan')">
+          <div class="tool-icon-wrapper" style="color:var(--primary)">⟁</div>
+          <div class="tool-details">
+            <span class="tool-title">Port Scan</span>
+            <span class="tool-desc">Threaded TCP port auditor</span>
+          </div>
+        </div>
+        <div class="tool-item" onclick="showToolDetails('tech_stack')">
+          <div class="tool-icon-wrapper" style="color:var(--secondary)">⬡</div>
+          <div class="tool-details">
+            <span class="tool-title">Technology Stack</span>
+            <span class="tool-desc">Framework fingerprinting</span>
+          </div>
+        </div>
+        <div class="tool-item" onclick="showToolDetails('headers')">
+          <div class="tool-icon-wrapper" style="color:var(--danger)">↯</div>
+          <div class="tool-details">
+            <span class="tool-title">Security Headers</span>
+            <span class="tool-desc">Audit HTTP response headers</span>
+          </div>
+        </div>
+        <div class="tool-item" onclick="showToolDetails('subdomains')">
+          <div class="tool-icon-wrapper" style="color:var(--primary)">⊕</div>
+          <div class="tool-details">
+            <span class="tool-title">Subdomain Mapping</span>
+            <span class="tool-desc">Wordlist DNS brute-force</span>
+          </div>
+        </div>
+        <div class="tool-item" onclick="showToolDetails('directories')">
+          <div class="tool-icon-wrapper" style="color:var(--success)">⊞</div>
+          <div class="tool-details">
+            <span class="tool-title">Directory Discovery</span>
+            <span class="tool-desc">Discover hidden server paths</span>
+          </div>
+        </div>
+        <div class="tool-item" onclick="showToolDetails('ssl')">
+          <div class="tool-icon-wrapper" style="color:var(--success)">🛡</div>
+          <div class="tool-details">
+            <span class="tool-title">SSL/TLS Certificate</span>
+            <span class="tool-desc">Cert validity & cipher check</span>
+          </div>
+        </div>
+        <div class="tool-item" onclick="showToolDetails('dns')">
+          <div class="tool-icon-wrapper" style="color:var(--warn)">✉</div>
+          <div class="tool-details">
+            <span class="tool-title">DNS Mail Security</span>
+            <span class="tool-desc">SPF & DMARC verification</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  
+  <!-- Right Column: Analyst Console Chat -->
+  <div class="analyst-main">
+    <div class="chat-window">
+      
+      <!-- Chat Header -->
+      <div class="chat-header">
+        <span class="card-title" id="activeAssetHeader">No Asset Selected</span>
+        <span id="activeAssetRisk" class="status-pill" style="display:none;"></span>
+      </div>
+      
+      <!-- Messages Area -->
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-message analyst">
+          <p>Hello! I am your AI SOC Security Analyst. Select one of your scanned hostnames/assets from the sidebar to inspect its vulnerabilities, or ask general questions regarding perimeter security remediation.</p>
+        </div>
+      </div>
+      
+      <!-- Suggestion Chips Wrapper -->
+      <div class="suggestion-chips-wrapper" id="suggestionChipsWrapper" style="display:none;">
+        <div class="suggestion-chips" id="suggestionChips">
+          <button class="suggestion-chip" onclick="askQuestion('briefing')">📋 Executive Briefing</button>
+          <button class="suggestion-chip" onclick="askQuestion('remediation script')">🛠 Remediation Script</button>
+          <button class="suggestion-chip" onclick="askQuestion('explain port scan')">⟁ Port Analysis</button>
+          <button class="suggestion-chip" onclick="askQuestion('explain missing headers')">↯ Header Fixes</button>
+          <button class="suggestion-chip" onclick="askQuestion('explain ssl validity')">🛡 SSL Status</button>
+          <button class="suggestion-chip" onclick="askQuestion('check dns spoofing')">✉ Mail Security</button>
+        </div>
+      </div>
+      
+      <!-- Message Input Wrapper -->
+      <div class="chat-input-wrapper">
+        <div class="chat-input-group">
+          <input type="text" id="chatInputField" class="chat-input-field" placeholder="Ask the SOC Analyst a question..." autocomplete="off" disabled/>
+          <button id="chatSendBtn" class="chat-send-btn" onclick="sendChatMessage()" disabled>⟶</button>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+  
+</div>
+
+<!-- Tool Details Modal Overlay -->
+<div id="toolDetailsModal" class="modal-overlay" onclick="closeToolModalOnOuterClick(event)">
+  <div class="tool-modal-content">
+    <button class="modal-close-btn" onclick="closeToolModal()">&times;</button>
+    <div class="tool-modal-header">
+      <h3 id="modalToolTitle">Tool Name</h3>
+    </div>
+    <div class="tool-modal-body">
+      <!-- Visual Graphic Container -->
+      <div id="modalToolVisual" class="tool-visual-container"></div>
+      
+      <!-- Info Sections -->
+      <div class="tool-info-section">
+        <h4>What is this tool?</h4>
+        <p id="modalToolDesc"></p>
+      </div>
+      <div class="tool-info-section">
+        <h4>How it works</h4>
+        <p id="modalToolMechanism"></p>
+      </div>
+      <div class="tool-info-section">
+        <h4>Security Impact</h4>
+        <p id="modalToolImpact"></p>
+      </div>
+      <div class="tool-info-section">
+        <h4>Manual Verification Command</h4>
+        <pre class="tool-cmd-pre"><code id="modalToolCommand"></code></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analyst.js') }}"></script>
+{% endblock %}

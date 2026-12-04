@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="SecureXon — Web Security Reconnaissance Toolkit & AI SOC Engine"/>
+  <title>{% block title %}SecureXon — Security Intelligence Platform{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <!-- CSRF token available to all inline and external JS via getCsrfHeaders() -->
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <script>
+    (function() {
+      const theme = localStorage.getItem('theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+
+    /**
+     * getCsrfHeaders() — returns fetch-compatible headers object that
+     * automatically includes Content-Type and the X-CSRFToken header
+     * read from the <meta name="csrf-token"> tag injected by Flask-WTF.
+     */
+    function getCsrfHeaders(extra) {
+      const token = document.querySelector('meta[name="csrf-token"]');
+      return Object.assign(
+        { 'Content-Type': 'application/json', 'X-CSRFToken': token ? token.content : '' },
+        extra || {}
+      );
+    }
+  </script>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo">
+        <span style="color:#c084fc; margin-right: 4px;">◈</span>SecureXon
+      </a>
+      <div class="nav-links">
+        {% if current_user.is_authenticated %}
+          <a href="/dashboard" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">Dashboard</a>
+          <a href="/soc" class="nav-link {% if request.endpoint == 'soc.soc_dashboard' %}active{% endif %}">SOC Engine</a>
+          <a href="/analyst" class="nav-link {% if request.endpoint == 'main.analyst_hub' %}active{% endif %}">AI Analyst</a>
+          <a href="/settings" class="nav-link {% if request.endpoint == 'settings.settings_page' %}active{% endif %}">Settings</a>
+          <div class="vault-widget-group">
+            <button id="themeToggleBtn" onclick="toggleTheme()" class="vault-icon-btn" title="Toggle Light/Dark Mode" style="background: none; border: 1px solid var(--border); border-radius: 50%; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; color: var(--text); padding: 0; margin-right: 0.75rem; transition: all 0.2s ease;">🌓</button>
+            <span class="nav-user">⬡ {{ current_user.username }}</span>
+            <div class="vault-circle-ring" title="Active Security Shield Health">
+              <div class="vault-circle-ring-inner">
+                <span class="vault-ring-score">98%</span>
+                <span class="vault-ring-lbl">Active</span>
+              </div>
+            </div>
+            <a href="/auth/logout" class="nav-btn nav-btn--outline" style="padding: 0.45rem 1rem; font-size: 0.82rem;">Sign Out</a>
+          </div>
+        {% else %}
+          <a href="/#features" class="nav-link">Features</a>
+          <a href="/#architecture" class="nav-link">Architecture</a>
+          <a href="/auth/login" class="nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}">Sign In</a>
+          <a href="/auth/signup" class="nav-btn" style="background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%); border: none;">Get Started</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-bar">
+        {% for cat, msg in messages %}
+          <div class="flash flash--{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="vault-app-layout">
+    {% if current_user.is_authenticated %}
+    <!-- Left Vertical Vaultflow Sidebar -->
+    <aside class="vault-sidebar">
+      <a href="/dashboard" class="vault-icon-btn {% if request.endpoint == 'main.dashboard' %}active{% endif %}" title="Recon Dashboard">
+        ⬡
+      </a>
+      <a href="/soc" class="vault-icon-btn {% if request.endpoint == 'soc.soc_dashboard' %}active{% endif %}" title="SOC Threat Engine">
+        🛡
+      </a>
+      <a href="/analyst" class="vault-icon-btn {% if request.endpoint == 'main.analyst_hub' %}active{% endif %}" title="AI Security Analyst">
+        🤖
+      </a>
+      <a href="/settings" class="vault-icon-btn {% if request.endpoint == 'settings.settings_page' %}active{% endif %}" title="Settings">
+        ⚙
+      </a>
+      <div class="vault-sidebar-divider"></div>
+      <a href="/dashboard#history-section" class="vault-icon-btn" title="Scan History"
+         onclick="event.preventDefault(); var el = document.getElementById('history-section'); if(el){ el.scrollIntoView({behavior:'smooth', block:'start'}); if(typeof loadHistory==='function') loadHistory(); } else { window.location='/dashboard#history-section'; }">
+        🕒
+      </a>
+    </aside>
+    {% endif %}
+
+    <main class="vault-main-panel">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay" style="display:none">
+    <div class="loader-box">
+      <canvas id="heart-loader-canvas" width="160" height="160"></canvas>
+      <p class="loader-text" id="loaderText" style="color: #c084fc;">RUNNING SECURITY ENGINE...</p>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/bg.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/heart_loader.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

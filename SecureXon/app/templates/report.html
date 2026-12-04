@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Security Report — {{ scan.hostname }} — SecureXon</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #ffffff; --surface: #f8f9fa; --border: #e2e8f0;
+      --text: #1e293b; --muted: #64748b; --primary: #6366f1;
+      --success: #10b981; --warn: #f59e0b; --danger: #ef4444;
+      --mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; }
+    @media print {
+      .no-print { display: none !important; }
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .page-break { page-break-before: always; }
+    }
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+
+    /* Header */
+    .report-header { display: flex; justify-content: space-between; align-items: flex-start;
+                     border-bottom: 3px solid var(--primary); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+    .report-logo { font-size: 1.5rem; font-weight: 800; color: var(--primary); letter-spacing: -0.5px; }
+    .report-meta { text-align: right; color: var(--muted); font-size: 0.78rem; line-height: 1.8; }
+
+    /* Risk banner */
+    .risk-banner { display: flex; align-items: center; gap: 2rem;
+                   background: var(--surface); border: 1px solid var(--border);
+                   border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; }
+    .risk-score { font-size: 3rem; font-weight: 800; line-height: 1; }
+    .risk-score.LOW { color: var(--success); }
+    .risk-score.MEDIUM { color: var(--warn); }
+    .risk-score.HIGH { color: var(--danger); }
+    .risk-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 1.5px;
+                  color: var(--muted); text-transform: uppercase; }
+    .risk-details { flex: 1; }
+    .risk-details h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
+
+    /* Gauge */
+    .gauge { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin-top: 0.5rem; }
+    .gauge-fill { height: 100%; border-radius: 3px; transition: width .3s; }
+    .gauge-fill.LOW { background: var(--success); }
+    .gauge-fill.MEDIUM { background: var(--warn); }
+    .gauge-fill.HIGH { background: var(--danger); }
+
+    /* Sections */
+    .section { margin-bottom: 2rem; }
+    .section-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 2px;
+                     text-transform: uppercase; color: var(--muted);
+                     border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; margin-bottom: 0.75rem; }
+
+    /* KV Table */
+    .kv-table { width: 100%; border-collapse: collapse; }
+    .kv-table td { padding: 0.4rem 0.75rem; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+    .kv-table td:first-child { font-weight: 600; color: var(--muted); width: 180px; font-size: 0.75rem;
+                                text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Hints */
+    .hint-list { list-style: none; }
+    .hint-list li { padding: 0.4rem 0.75rem; font-size: 0.82rem; border-bottom: 1px solid var(--border);
+                    display: flex; gap: 0.5rem; align-items: flex-start; }
+    .hint-list li::before { content: "⚠"; color: var(--warn); flex-shrink: 0; }
+
+    /* Ports table */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .data-table th { background: var(--surface); font-size: 0.7rem; font-weight: 700; letter-spacing: 1px;
+                     text-transform: uppercase; color: var(--muted); padding: 0.4rem 0.75rem;
+                     text-align: left; border-bottom: 2px solid var(--border); }
+    .data-table td { padding: 0.4rem 0.75rem; border-bottom: 1px solid var(--border); }
+    .data-table tr:nth-child(even) td { background: var(--surface); }
+    .pill-open { background: #d1fae5; color: #065f46; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
+    .pill-closed { background: #fee2e2; color: #991b1b; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
+    .pill-ok { background: #d1fae5; color: #065f46; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.7rem; }
+    .pill-miss { background: #fee2e2; color: #991b1b; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.7rem; }
+
+    /* CVE */
+    .cve-card { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; margin-bottom: 0.5rem; }
+    .cve-id { font-family: var(--mono); font-weight: 700; color: var(--primary); }
+    .cve-score { font-weight: 700; }
+    .cve-score.CRITICAL, .cve-score.HIGH { color: var(--danger); }
+    .cve-score.MEDIUM { color: var(--warn); }
+    .cve-score.LOW { color: var(--success); }
+
+    /* Print button */
+    .print-bar { position: fixed; bottom: 1.5rem; right: 1.5rem; display: flex; gap: 0.75rem; z-index: 100; }
+    .print-btn { padding: 0.6rem 1.4rem; border-radius: 8px; border: none; cursor: pointer;
+                 font-weight: 600; font-size: 0.85rem; }
+    .print-btn.primary { background: var(--primary); color: #fff; }
+    .print-btn.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+
+    .mono { font-family: var(--mono); font-size: 0.78rem; }
+    .footer { margin-top: 3rem; border-top: 1px solid var(--border); padding-top: 1rem;
+               text-align: center; font-size: 0.75rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Print Controls (hidden when printing) -->
+  <div class="print-bar no-print">
+    <button class="print-btn secondary" onclick="history.back()">← Back</button>
+    <button class="print-btn primary" onclick="window.print()">🖨 Print / Save PDF</button>
+  </div>
+
+  <!-- Header -->
+  <div class="report-header">
+    <div>
+      <div class="report-logo">◈ SecureXon</div>
+      <div style="color:var(--muted);font-size:0.8rem;margin-top:0.25rem;">Security Reconnaissance Report</div>
+    </div>
+    <div class="report-meta">
+      <div><strong>Target:</strong> {{ scan.hostname }}</div>
+      <div><strong>URL:</strong> {{ result.target.url }}</div>
+      <div><strong>Scan ID:</strong> #{{ scan.id }}</div>
+      <div><strong>Generated:</strong> {{ scan.created_at[:19] if scan.created_at else '—' }}</div>
+    </div>
+  </div>
+
+  <!-- Risk Banner -->
+  {% set risk = result.get('risk', {}) %}
+  {% set level = risk.get('level', 'UNKNOWN') %}
+  <div class="risk-banner">
+    <div>
+      <div class="risk-label">Risk Score</div>
+      <div class="risk-score {{ level }}">{{ risk.get('score', '—') }}</div>
+      <div style="color:var(--muted);font-size:0.75rem;">/100</div>
+    </div>
+    <div class="risk-details">
+      <h3>Risk Level: <span class="risk-score {{ level }}" style="font-size:1.1rem;">{{ level }}</span></h3>
+      <div class="gauge">
+        <div class="gauge-fill {{ level }}" style="width:{{ risk.get('score', 0) }}%;"></div>
+      </div>
+      <div style="color:var(--muted);font-size:0.75rem;margin-top:0.4rem;">Host: {{ scan.hostname }} · Scanned: {{ scan.created_at[:10] if scan.created_at else '—' }}</div>
+    </div>
+  </div>
+
+  <!-- Findings / Hints -->
+  {% if risk.get('hints') %}
+  <div class="section">
+    <div class="section-title">Security Findings</div>
+    <ul class="hint-list">
+      {% for h in risk.hints %}
+      <li>{{ h }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <!-- HTTP & IP Info -->
+  {% set http = result.get('http', {}) %}
+  {% set ip = result.get('ip', {}) %}
+  <div class="section">
+    <div class="section-title">Host Information</div>
+    <table class="kv-table">
+      <tr><td>Hostname</td><td>{{ ip.get('hostname', '—') }}</td></tr>
+      <tr><td>IP Address</td><td>{{ ip.get('ip', '—') }}</td></tr>
+      <tr><td>HTTP Status</td><td>{{ http.get('status_code', '—') }}</td></tr>
+      <tr><td>Response Time</td><td>{{ (http.get('elapsed_ms', '') | string) + ' ms' if http.get('elapsed_ms') else '—' }}</td></tr>
+      <tr><td>Final URL</td><td class="mono">{{ http.get('final_url', '—') }}</td></tr>
+    </table>
+  </div>
+
+  <!-- Whois -->
+  {% set whois = result.get('whois', {}) %}
+  {% if whois.get('ok') %}
+  <div class="section">
+    <div class="section-title">Whois Registration</div>
+    <table class="kv-table">
+      <tr><td>Registrar</td><td>{{ whois.get('registrar', '—') }}</td></tr>
+      <tr><td>Created</td><td>{{ whois.get('created', '—') }}</td></tr>
+      <tr><td>Expires</td><td>{{ whois.get('expires', '—') }}{% if whois.get('days_until_expiry') is not none %} ({{ whois.days_until_expiry }} days){% endif %}</td></tr>
+      <tr><td>Nameservers</td><td class="mono">{{ whois.get('nameservers', []) | join(', ') }}</td></tr>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- SSL -->
+  {% set ssl = result.get('ssl', {}) %}
+  {% if ssl.get('enabled') and not ssl.get('enabled') == False %}
+  <div class="section">
+    <div class="section-title">SSL / TLS Certificate</div>
+    <table class="kv-table">
+      <tr><td>Status</td><td>{% if ssl.get('expired') %}<span style="color:var(--danger);font-weight:700;">EXPIRED</span>{% elif ssl.get('ok') %}<span style="color:var(--success);font-weight:700;">VALID</span>{% else %}—{% endif %}</td></tr>
+      <tr><td>Days Left</td><td>{{ ssl.get('days_left', '—') }}</td></tr>
+      <tr><td>Protocol</td><td>{{ ssl.get('version', '—') }}</td></tr>
+      <tr><td>Subject CN</td><td>{{ ssl.get('subject_cn', '—') }}</td></tr>
+      <tr><td>Issuer</td><td>{{ ssl.get('issuer_o', '—') }}</td></tr>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- Ports -->
+  {% set ports = result.get('ports', []) %}
+  {% if ports is iterable and ports is not string and ports | length > 0 %}
+  <div class="section page-break">
+    <div class="section-title">Port Scan — {{ ports | selectattr('state', 'equalto', 'open') | list | length }} Open / {{ ports | length }} Scanned</div>
+    <table class="data-table">
+      <thead><tr><th>Port</th><th>Service</th><th>State</th></tr></thead>
+      <tbody>
+        {% for p in ports %}
+        <tr>
+          <td class="mono">{{ p.port }}</td>
+          <td>{{ p.service }}</td>
+          <td><span class="{{ 'pill-open' if p.state == 'open' else 'pill-closed' }}">{{ p.state | upper }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- Security Headers -->
+  {% set headers = result.get('headers', {}) %}
+  {% if headers.get('details') %}
+  <div class="section">
+    <div class="section-title">Security Headers — {{ (headers.get('present', [])) | length }} Present / {{ (headers.get('missing', [])) | length }} Missing</div>
+    <table class="data-table">
+      <thead><tr><th>Header</th><th>Status</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for h in headers.details %}
+        <tr>
+          <td class="mono">{{ h.header }}</td>
+          <td><span class="{{ 'pill-ok' if h.present else 'pill-miss' }}">{{ '✓ Present' if h.present else '✗ Missing' }}</span></td>
+          <td style="color:var(--muted);font-size:0.78rem;">{{ h.why }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- CVEs -->
+  {% set cve = result.get('cve', {}) %}
+  {% if cve.get('findings') %}
+  <div class="section page-break">
+    <div class="section-title">CVE Vulnerability Lookup</div>
+    {% for finding in cve.findings %}
+      <div style="margin-bottom:1rem;">
+        <div style="font-weight:700;font-size:0.82rem;margin-bottom:0.5rem;color:var(--muted);">{{ finding.keyword }}</div>
+        {% for c in finding.cves %}
+        <div class="cve-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
+            <span class="cve-id">{{ c.id }}</span>
+            <span class="cve-score {{ c.severity }}">{{ c.severity }} {% if c.score %}({{ c.score }}){% endif %}</span>
+          </div>
+          <div style="color:var(--muted);font-size:0.78rem;">{{ c.description }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Cookies Analysis -->
+  {% set cookies = result.get('cookies', {}) %}
+  {% if cookies.get('ok') %}
+  <div class="section">
+    <div class="section-title">Cookie Security Flags — {{ cookies.get('total', 0) }} Total / {{ cookies.get('insecure', 0) }} Insecure</div>
+    <table class="data-table">
+      <thead><tr><th>Cookie Name</th><th>Status</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for c in cookies.cookies %}
+        <tr>
+          <td class="mono">{{ c.name }}</td>
+          <td><span class="{{ 'pill-miss' if c.issues else 'pill-ok' }}">{{ '✗ Insecure' if c.issues else '✓ Secure' }}</span></td>
+          <td style="color:var(--muted);font-size:0.78rem;">
+            <strong>Secure:</strong> {{ 'TRUE' if c.secure else 'FALSE' }} | 
+            <strong>HttpOnly:</strong> {{ 'TRUE' if c.http_only else 'FALSE' }} | 
+            <strong>SameSite:</strong> {{ c.samesite or 'None' }}
+            {% if c.issues %}
+              <div style="color:var(--danger);margin-top:0.25rem;">{{ c.issues | join('<br>') | safe }}</div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- CORS Analysis -->
+  {% set cors = result.get('cors', {}) %}
+  {% if cors.get('ok') %}
+  <div class="section">
+    <div class="section-title">CORS Configuration Status</div>
+    <table class="kv-table">
+      <tr><td>Status</td><td><span class="{{ 'pill-miss' if cors.misconfigured else 'pill-ok' }}">{{ 'MISCONFIGURED' if cors.misconfigured else 'SECURE' }}</span></td></tr>
+      <tr><td>Access-Control-Allow-Origin</td><td class="mono">{{ cors.allow_origin or 'None/Not set' }}</td></tr>
+      <tr><td>Access-Control-Allow-Credentials</td><td>{{ 'TRUE' if cors.allow_credentials else 'FALSE' }}</td></tr>
+      <tr><td>Severity Rating</td><td><span class="cve-score {{ cors.severity | upper }}">{{ cors.severity | upper }}</span></td></tr>
+      {% if cors.issues %}
+      <tr>
+        <td>Identified Vulnerabilities</td>
+        <td>
+          {% for issue in cors.issues %}
+            <div style="color:var(--danger);margin-bottom:0.25rem;font-family:var(--mono);font-size:0.75rem;">• {{ issue }}</div>
+          {% endfor %}
+        </td>
+      </tr>
+      {% endif %}
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- Shodan -->
+  {% set shodan = result.get('shodan', {}) %}
+  {% if shodan.get('ok') %}
+  <div class="section">
+    <div class="section-title">Shodan Intelligence</div>
+    <table class="kv-table">
+      <tr><td>Organization</td><td>{{ shodan.get('org', '—') }}</td></tr>
+      <tr><td>ISP</td><td>{{ shodan.get('isp', '—') }}</td></tr>
+      <tr><td>Location</td><td>{{ shodan.get('city', '—') }}, {{ shodan.get('country', '—') }}</td></tr>
+      <tr><td>Open Ports</td><td class="mono">{{ shodan.get('open_ports', []) | join(', ') or '—' }}</td></tr>
+      {% if shodan.get('vulns') %}
+      <tr><td>Known CVEs</td><td>{{ shodan.vulns | map(attribute='id') | join(', ') }}</td></tr>
+      {% endif %}
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="footer">
+    Generated by SecureXon Security Reconnaissance Platform · {{ scan.created_at[:10] if scan.created_at else '' }} ·
+    Report for {{ scan.hostname }} · <a href="/dashboard" style="color:var(--primary);">securexon.app</a>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}SecureXon — Security Intelligence Platform{% endblock %}
+{% block content %}
+<div class="landing">
+  <!-- Hero Section -->
+  <div class="landing-hero" style="text-align: center; max-width: 900px; margin: 2rem auto 4rem auto; padding: 0;">
+    <div class="hero-badge" style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #c084fc; box-shadow: 0 0 20px rgba(168, 85, 247, 0.25);">
+      🚀 Next-Gen Web Security Reconnaissance Platform
+    </div>
+    <h1 class="hero-title" style="font-size: 3.8rem; font-weight: 800; line-height: 1.15; margin: 1.25rem 0; letter-spacing: -0.03em;">
+      Modern security intelligence<br>
+      <span style="background: linear-gradient(135deg, #a855f7 0%, #6366f1 50%, #ec4899 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">for the modern web</span>
+    </h1>
+    <p class="hero-sub" style="font-size: 1.15rem; color: var(--text-muted); max-width: 680px; margin: 0 auto 2.5rem auto; line-height: 1.6;">
+      Identify misconfigurations, open ports, security headers, and domain vulnerabilities before attackers do. Empowering DevSecOps teams with automated SOC threat engine intelligence.
+    </p>
+    <div class="hero-actions" style="justify-content: center; gap: 1.25rem;">
+      <a href="/auth/signup" class="cta-btn" style="background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%); border: none; padding: 0.9rem 2.2rem; font-size: 1rem; box-shadow: 0 0 30px rgba(168, 85, 247, 0.4);">
+        Get Started Free ⟶
+      </a>
+      <a href="/auth/login" class="cta-btn cta-btn--ghost" style="border-color: rgba(168, 85, 247, 0.3); color: #ffffff; padding: 0.9rem 2.2rem; font-size: 1rem;">
+        Explore SOC Engine
+      </a>
+    </div>
+  </div>
+
+  <!-- Showcase Vaultflow Interactive Preview Mockup Box (Image 2 Centerpiece) -->
+  <div style="max-width: 1050px; margin: 0 auto 5rem auto; position: relative;">
+    <div style="position: absolute; inset: -20px; background: radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.25) 0%, rgba(99, 102, 241, 0.1) 50%, transparent 80%); filter: blur(30px); border-radius: 30px; pointer-events: none;"></div>
+    <div class="card" style="position: relative; z-index: 2; border: 1px solid rgba(168, 85, 247, 0.3); background: rgba(13, 7, 27, 0.85); backdrop-filter: blur(20px); border-radius: 24px; box-shadow: 0 20px 50px rgba(7, 4, 15, 0.9), 0 0 40px rgba(139, 92, 246, 0.3); padding: 1.75rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid rgba(168, 85, 247, 0.15); margin-bottom: 1.25rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <div style="display: flex; gap: 6px;">
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: #ef4444; display: inline-block;"></span>
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; display: inline-block;"></span>
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+          </div>
+          <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">securexon-dashboard v2.0 — Live Target Evaluation</span>
+        </div>
+        <span class="card-status" style="color: #10b981; font-family: var(--font-mono); font-size: 0.8rem;">● ENGINE OPERATIONAL</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.8;">
+        <div style="background: rgba(7, 4, 15, 0.6); border: 1px solid rgba(168, 85, 247, 0.15); border-radius: 12px; padding: 1.25rem; color: var(--text-muted);">
+          <div><span style="color: #c084fc;">$</span> securexon --target target-app.com --full-recon</div>
+          <div style="color: #ffffff;"><span style="color: #10b981;">[✓]</span> Target Acquired: target-app.com (104.21.78.192)</div>
+          <div style="color: #ffffff;"><span style="color: #10b981;">[✓]</span> SSL/TLS Certificate: Valid (TLS 1.3, Expires in 184 days)</div>
+          <div style="color: #ffffff;"><span style="color: #f59e0b;">[!]</span> HTTP Security Headers: Missing HSTS & Content-Security-Policy</div>
+          <div style="color: #ffffff;"><span style="color: #10b981;">[✓]</span> Port Audit: 80/http, 443/https open (all other ports firewalled)</div>
+          <div style="margin-top: 0.5rem; color: #ec4899; font-weight: 600;">[AI RECOMMENDATION] Implement HSTS & CSP policy to reduce XSS risk footprint.</div>
+        </div>
+
+        <div style="background: rgba(7, 4, 15, 0.6); border: 1px solid rgba(168, 85, 247, 0.15); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+          <div class="vault-circle-ring" style="width: 80px; height: 80px; margin-bottom: 0.75rem;">
+            <div class="vault-circle-ring-inner">
+              <span class="vault-ring-score" style="font-size: 1.3rem; color: #10b981;">88</span>
+              <span class="vault-ring-lbl">Score</span>
+            </div>
+          </div>
+          <span style="color: #ffffff; font-weight: 600; font-size: 0.9rem;">Target Health: GOOD</span>
+          <span style="color: var(--text-dark); font-size: 0.75rem;">Risk Assessment: LOW</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trusted Tech Stack Bar -->
+  <div style="text-align: center; margin-bottom: 6rem;">
+    <p style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--text-dark); margin-bottom: 1.5rem; font-weight: 600;">
+      POWERED BY INDUSTRY-STANDARD SECURITY TECH STACK
+    </p>
+    <div style="display: flex; justify-content: center; align-items: center; gap: 2.5rem; flex-wrap: wrap; opacity: 0.75; filter: grayscale(30%); font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; color: var(--text-muted);">
+      <span>🐍 Python 3.12</span>
+      <span>⚡ Flask Framework</span>
+      <span>🐳 Docker & Compose</span>
+      <span>🛡 MITRE ATT&CK</span>
+      <span>🔒 PBKDF2 Hashing</span>
+      <span>📄 ReportLab PDF</span>
+    </div>
+  </div>
+
+  <!-- Vaultflow Bento Grid Features Section (Image 2) -->
+  <div id="features" class="vault-bento-section">
+    <h2 class="vault-section-title">Features that work for your future.</h2>
+    <p class="vault-section-sub">Check out our amazing features and experience the power of SecureXon for yourself.</p>
+
+    <div class="vault-bento-grid">
+      <!-- Bento Card 1 -->
+      <div class="bento-card">
+        <div class="bento-icon-box">📊</div>
+        <h3>Analytics & Recon Dashboard</h3>
+        <p>Our intuitive Security Console provides comprehensive metrics for your web assets. Audit open ports, SSL configurations, DNS records, and missing headers in one centralized dashboard.</p>
+        <a href="/dashboard" class="bento-link">Explore Dashboard ⟶</a>
+      </div>
+
+      <!-- Bento Card 2 -->
+      <div class="bento-card">
+        <div class="bento-icon-box">🛡</div>
+        <h3>Threat Intelligence & SOC Engine</h3>
+        <p>Parse web server access logs (Nginx/Apache) in real-time. Flag automated SQL injection, XSS attempts, and directory traversal mapped to official MITRE ATT&CK taxonomies.</p>
+        <a href="/soc" class="bento-link">View SOC Engine ⟶</a>
+      </div>
+
+      <!-- Bento Card 3 (Code Collaboration & Header Audit) -->
+      <div class="bento-card">
+        <div class="bento-icon-box">⚡</div>
+        <h3>Security Headers & Vulnerability Profiler</h3>
+        <p>Inspect missing HTTP headers and server fingerprints. Automatically receive actionable remediation snippets to patch security gaps before deployment.</p>
+        <div class="bento-code-box">
+          <div><span style="color: #ec4899;">1</span>  Strict-Transport-Security: max-age=31536000; includeSubDomains</div>
+          <div><span style="color: #ec4899;">2</span>  X-Frame-Options: SAMEORIGIN</div>
+          <div><span style="color: #ec4899;">3</span>  X-Content-Type-Options: nosniff</div>
+          <div><span style="color: #ec4899;">4</span>  Content-Security-Policy: default-src 'self';</div>
+        </div>
+      </div>
+
+      <!-- Bento Card 4 -->
+      <div class="bento-card">
+        <div class="bento-icon-box">🤖</div>
+        <h3>AI Security Analyst Engine</h3>
+        <p>Generate instant executive briefings and interactive remediation guides. Understand your target's risk posture with automated 0-100 health scoring and instant PDF exports.</p>
+        <a href="/analyst" class="bento-link">Try AI Analyst ⟶</a>
+      </div>
+
+      <!-- Bento Full Width CTA Card (Image 2 Bottom Banner) -->
+      <div class="bento-card bento-card-full">
+        <h2 style="font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; color: #ffffff; margin-bottom: 1rem;">
+          Our powerful security engine provides invaluable insights.
+        </h2>
+        <p style="color: var(--text-muted); max-width: 650px; margin: 0 auto 2rem auto; font-size: 1.05rem; line-height: 1.6;">
+          Unleash the power of real-time security assessment with our cutting-edge DevSecOps suite. Take advantage of automated risk scoring and PDF reporting today.
+        </p>
+        <a href="/auth/signup" class="cta-btn" style="background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%); border: none; padding: 0.9rem 2.5rem; font-size: 1.05rem; box-shadow: 0 0 30px rgba(168, 85, 247, 0.4);">
+          Get Started Now ⟶
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Vaultflow Footer (Image 2) -->
+<footer class="vault-footer">
+  <div class="vault-footer-inner">
+    <div class="vault-footer-brand">
+      <h4>◈ SecureXon</h4>
+      <p>Production-grade web security reconnaissance toolkit & AI SOC threat engine. Built for modern security teams and DevSecOps workflows.</p>
+    </div>
+    <div class="vault-footer-col">
+      <h5>Platform</h5>
+      <ul class="vault-footer-links">
+        <li><a href="/dashboard">Recon Dashboard</a></li>
+        <li><a href="/soc">SOC Threat Engine</a></li>
+        <li><a href="/analyst">AI Security Analyst</a></li>
+        <li><a href="/api/history">API History</a></li>
+      </ul>
+    </div>
+    <div class="vault-footer-col">
+      <h5>Resources</h5>
+      <ul class="vault-footer-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="/api/scan">Scan REST API</a></li>
+        <li><a href="/auth/login">Account Sign In</a></li>
+      </ul>
+    </div>
+    <div class="vault-footer-col">
+      <h5>Security & Legal</h5>
+      <ul class="vault-footer-links">
+        <li><a href="#">SSRF Protection Guard</a></li>
+        <li><a href="#">PBKDF2 Hashing</a></li>
+        <li><a href="#">MITRE ATT&CK Taxonomies</a></li>
+        <li><a href="#">Authorized Testing Policy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="vault-footer-bottom">
+    <div>© 2026 SecureXon v2.0. All Rights Reserved.</div>
+    <div style="display: flex; gap: 1.5rem;">
+      <a href="#" style="color: var(--text-muted);">Privacy Policy</a>
+      <a href="#" style="color: var(--text-muted);">Terms of Service</a>
+      <a href="#" style="color: var(--text-muted);">GitHub Repo</a>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+

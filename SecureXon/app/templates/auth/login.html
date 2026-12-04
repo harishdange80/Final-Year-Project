@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Sign In — SecureXon{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-container">
+
+    <!-- Left column: product info text -->
+    <div class="auth-right-side">
+      <div class="auth-info-container">
+        
+        <div class="auth-info-badges">
+          <span class="auth-info-badge badge-shield"><span class="badge-icon">🛡</span> SECUREXON</span>
+          <span class="auth-info-badge badge-ai">AI-POWERED</span>
+        </div>
+
+        <h1 class="auth-info-title">SecureXon: AI-Powered Cybersecurity Toolkit</h1>
+
+        <p class="auth-info-desc">Next-generation protection for your accounts. SecureXon combines artificial intelligence with enterprise-grade encryption to safeguard every sign-in and sign-up.</p>
+
+        <div class="auth-info-highlight">
+          <p><strong>Welcome back.</strong> Your session is protected by adaptive authentication and behavioral anomaly detection.</p>
+        </div>
+
+        <div class="auth-info-features">
+          <div class="auth-info-feature">
+            <h3 class="feature-title"><span class="feature-dot">●</span> Enter Credentials</h3>
+            <p class="feature-desc">Username or registered email address.</p>
+          </div>
+          <div class="auth-info-feature">
+            <h3 class="feature-title"><span class="feature-dot">●</span> Passkey or MFA</h3>
+            <p class="feature-desc">Biometric, hardware key, or one-time code.</p>
+          </div>
+          <div class="auth-info-feature">
+            <h3 class="feature-title"><span class="feature-dot">●</span> Secure Session</h3>
+            <p class="feature-desc">End-to-end encrypted tunnel activated.</p>
+          </div>
+        </div>
+
+        <div class="auth-info-status-card">
+          <span class="status-icon">🛡</span>
+          <p class="status-text">SecureXon scans every login attempt against global threat intelligence feeds, blocking suspicious activity before it reaches your dashboard.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Right column: the form card -->
+    <div class="auth-left-side">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="auth-logo">🛡</div>
+          <h2 class="auth-title">Welcome Back</h2>
+          <p class="auth-sub">Enter your credentials to access the toolkit</p>
+        </div>
+
+        <div id="authError" class="input-error" style="display:none; margin-bottom: 1.25rem;"></div>
+        <div id="authSuccess" class="auth-success" style="display:none; margin-bottom: 1.25rem;"></div>
+
+        <div class="auth-form">
+          <div class="field-group">
+            <label class="field-label" for="email">Email Address</label>
+            <input type="email" id="email" class="field-input" placeholder="name@company.com" autocomplete="email" required/>
+          </div>
+          
+          <div class="field-group">
+            <label class="field-label" for="password">Password</label>
+            <div class="pw-wrap">
+              <input type="password" id="password" class="field-input" placeholder="••••••••••••" autocomplete="current-password" required/>
+              <button type="button" class="pw-toggle" onclick="togglePw('password')" aria-label="Toggle password visibility">👁</button>
+            </div>
+          </div>
+          
+          <div class="field-row">
+            <label class="check-label">
+              <input type="checkbox" id="remember" class="check-box"/>
+              <span>Keep me signed in</span>
+            </label>
+            <a href="#" class="auth-link">Forgot password?</a>
+          </div>
+          
+          <button class="auth-btn" id="loginBtn" onclick="doLogin()">Sign In ⟶</button>
+          <p class="auth-footer">Don't have an account? <a href="/auth/signup" class="auth-link">Create Account</a></p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+async function doLogin() {
+  const btn = document.getElementById('loginBtn');
+  const errEl = document.getElementById('authError');
+  const okEl  = document.getElementById('authSuccess');
+  errEl.style.display = 'none';
+  okEl.style.display  = 'none';
+
+  const email    = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const remember = document.getElementById('remember').checked;
+
+  if (!email || !password) {
+    errEl.textContent = '⚠ Email and password are required.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
+
+  try {
+    const res  = await fetch('/auth/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, remember }),
+    });
+    const data = await res.json();
+
+    if (data.ok) {
+      okEl.textContent = `✓ Welcome back, ${data.username}. Redirecting...`;
+      okEl.style.display = 'block';
+      setTimeout(() => window.location.href = '/dashboard', 800);
+    } else {
+      errEl.textContent = '⚠ ' + (data.error || 'Login failed.');
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Sign In ⟶';
+    }
+  } catch {
+    errEl.textContent = '⚠ Network error. Is the server running?';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Sign In ⟶';
+  }
+}
+
+function togglePw(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+</script>
+{% endblock %}

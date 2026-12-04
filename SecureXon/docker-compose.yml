@@ -1,0 +1,59 @@
+# ═══════════════════════════════════════════════════════════
+# SECURITRY v2 — docker-compose.yml
+#
+# Usage:
+#   docker compose up -d          — start in background
+#   docker compose logs -f        — stream logs
+#   docker compose down           — stop containers
+#   docker compose down -v        — stop + remove volumes
+# ═══════════════════════════════════════════════════════════
+
+services:
+  securitry:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: securitry_app
+    image: securitry:latest
+
+    ports:
+      - "5000:5000"
+
+    # Load all environment variables from .env file
+    env_file:
+      - .env
+
+    environment:
+      # Override DB_PATH to use the mounted volume
+      DB_PATH: /app/instance/securexon.sqlite3
+      FLASK_ENV: production
+      # Number of gunicorn workers (override here or in .env)
+      WEB_CONCURRENCY: "2"
+
+    volumes:
+      # Named volume for SQLite database persistence across container restarts
+      - securitry-data:/app/instance
+      # Named volume for application logs
+      - securitry-logs:/app/logs
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    # Resource limits (optional — adjust for your host)
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+# ── Named volumes ───────────────────────────────────────────
+volumes:
+  securitry-data:
+    driver: local
+  securitry-logs:
+    driver: local

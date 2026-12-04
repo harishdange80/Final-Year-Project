@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Sign Up — SecureXon{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-container">
+
+    <!-- Left column: product info text -->
+    <div class="auth-right-side">
+      <div class="auth-info-container">
+        
+        <div class="auth-info-badges">
+          <span class="auth-info-badge badge-shield"><span class="badge-icon">🛡</span> SECUREXON</span>
+          <span class="auth-info-badge badge-ai">AI-POWERED</span>
+        </div>
+
+        <h1 class="auth-info-title">SecureXon: AI-Powered Cybersecurity Toolkit</h1>
+
+        <p class="auth-info-desc">Next-generation protection for your accounts. SecureXon combines artificial intelligence with enterprise-grade encryption to safeguard every sign-in and sign-up.</p>
+
+        <div class="auth-info-highlight">
+          <p><strong>Get started.</strong> Your session is protected by adaptive authentication and behavioral anomaly detection.</p>
+        </div>
+
+        <div class="auth-info-features">
+          <div class="auth-info-feature">
+            <h3 class="feature-title"><span class="feature-dot">●</span> Enter Credentials</h3>
+            <p class="feature-desc">Username or registered email address.</p>
+          </div>
+          <div class="auth-info-feature">
+            <h3 class="feature-title"><span class="feature-dot">●</span> Passkey or MFA</h3>
+            <p class="feature-desc">Biometric, hardware key, or one-time code.</p>
+          </div>
+          <div class="auth-info-feature">
+            <h3 class="feature-title"><span class="feature-dot">●</span> Secure Session</h3>
+            <p class="feature-desc">End-to-end encrypted tunnel activated.</p>
+          </div>
+        </div>
+
+        <div class="auth-info-status-card">
+          <span class="status-icon">🛡</span>
+          <p class="status-text">SecureXon scans every login attempt against global threat intelligence feeds, blocking suspicious activity before it reaches your dashboard.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Right column: the form card -->
+    <div class="auth-left-side">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="auth-logo">✦</div>
+          <h2 class="auth-title">Create Account</h2>
+          <p class="auth-sub">Register as a new toolkit operator</p>
+        </div>
+
+        <div id="authError"   class="input-error"   style="display:none; margin-bottom: 1.25rem;"></div>
+        <div id="authSuccess" class="auth-success"  style="display:none; margin-bottom: 1.25rem;"></div>
+
+        <div class="auth-form">
+          <div class="field-group">
+            <label class="field-label" for="username">Call Sign / Username</label>
+            <input type="text" id="username" class="field-input" placeholder="operator_alias" autocomplete="username" required/>
+          </div>
+          
+          <div class="field-group">
+            <label class="field-label" for="email">Email Address</label>
+            <input type="email" id="email" class="field-input" placeholder="name@company.com" autocomplete="email" required/>
+          </div>
+          
+          <div class="field-group">
+            <label class="field-label" for="password">Password <span class="field-hint">(min 8 chars)</span></label>
+            <div class="pw-wrap">
+              <input type="password" id="password" class="field-input" placeholder="Min. 8 characters" autocomplete="new-password" required/>
+              <button type="button" class="pw-toggle" onclick="togglePw('password')" aria-label="Toggle password visibility">👁</button>
+            </div>
+          </div>
+          
+          <div class="field-group">
+            <label class="field-label" for="confirm_password">Confirm Password</label>
+            <div class="pw-wrap">
+              <input type="password" id="confirm_password" class="field-input" placeholder="Repeat password" autocomplete="new-password" required/>
+              <button type="button" class="pw-toggle" onclick="togglePw('confirm_password')" aria-label="Toggle password visibility">👁</button>
+            </div>
+          </div>
+          
+          <label class="check-label" style="margin-bottom:0.5rem">
+            <input type="checkbox" id="agree" class="check-box" required/>
+            <span>I confirm this is for authorized use only</span>
+          </label>
+          
+          <button class="auth-btn" id="signupBtn" onclick="doSignup()">Create Account ⟶</button>
+          <p class="auth-footer">Already have access? <a href="/auth/login" class="auth-link">Sign In</a></p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doSignup(); });
+
+async function doSignup() {
+  const btn    = document.getElementById('signupBtn');
+  const errEl  = document.getElementById('authError');
+  const okEl   = document.getElementById('authSuccess');
+  errEl.style.display = 'none';
+  okEl.style.display  = 'none';
+
+  const username         = document.getElementById('username').value.trim();
+  const email            = document.getElementById('email').value.trim();
+  const password         = document.getElementById('password').value;
+  const confirm_password = document.getElementById('confirm_password').value;
+  const agree            = document.getElementById('agree').checked;
+
+  if (!agree) {
+    errEl.textContent = '⚠ You must confirm authorized use.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (!username || !email || !password) {
+    errEl.textContent = '⚠ All fields are required.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (password !== confirm_password) {
+    errEl.textContent = '⚠ Passwords do not match.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Creating...';
+
+  try {
+    const res  = await fetch('/auth/api/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email, password, confirm_password }),
+    });
+    const data = await res.json();
+
+    if (data.ok) {
+      okEl.textContent = `✓ Account created for ${data.username}. Redirecting...`;
+      okEl.style.display = 'block';
+      setTimeout(() => window.location.href = '/dashboard', 900);
+    } else {
+      errEl.textContent = '⚠ ' + (data.error || 'Signup failed.');
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Create Account ⟶';
+    }
+  } catch {
+    errEl.textContent = '⚠ Network error. Is the server running?';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Create Account ⟶';
+  }
+}
+
+function togglePw(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+</script>
+{% endblock %}

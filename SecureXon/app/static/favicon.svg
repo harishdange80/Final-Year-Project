@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#1e1138"/>
+      <stop offset="100%" stop-color="#07040f"/>
+    </radialGradient>
+    <linearGradient id="shield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- Background circle -->
+  <circle cx="32" cy="32" r="32" fill="url(#bg)"/>
+  <!-- Outer glow ring -->
+  <circle cx="32" cy="32" r="30" fill="none" stroke="rgba(168,85,247,0.25)" stroke-width="1.5"/>
+  <!-- Shield shape -->
+  <path d="M32 8 L50 16 L50 34 Q50 50 32 58 Q14 50 14 34 L14 16 Z"
+        fill="url(#shield)" filter="url(#glow)" opacity="0.95"/>
+  <!-- Shield inner highlight -->
+  <path d="M32 11 L47 18 L47 34 Q47 48 32 55 Q32 55 32 55 L32 11Z"
+        fill="rgba(255,255,255,0.06)"/>
+  <!-- S letter -->
+  <text x="32" y="40" text-anchor="middle"
+        font-family="'Arial Black', Arial, sans-serif"
+        font-size="22" font-weight="900" fill="#ffffff"
+        filter="url(#glow)" letter-spacing="-1">S</text>
+  <!-- Top scan-line accent -->
+  <line x1="22" y1="20" x2="42" y2="20" stroke="rgba(255,255,255,0.15)" stroke-width="0.8"/>
+</svg>

@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}Settings — SecureXon{% endblock %}
+{% block content %}
+
+<div class="vault-top-bar">
+  <div>
+    <div style="font-size:0.8rem;font-family:var(--font-mono);color:#c084fc;margin-bottom:0.25rem;">DASHBOARD › Settings</div>
+    <h2 style="font-family:var(--font-display);font-size:1.8rem;font-weight:700;color:var(--text);margin:0;">User Settings</h2>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:1.5rem;">
+
+  <!-- Column 1: Configs -->
+  <div style="display:flex;flex-direction:column;gap:1.5rem;">
+    <!-- API Keys Card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🔑 API Keys</span>
+        <span class="card-status" id="keysSaveStatus" style="color:var(--success);display:none">✓ Saved</span>
+      </div>
+      <div style="padding:1rem 1.25rem;">
+        <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:1rem;">
+          Per-user keys override the server defaults. Leave blank to use server-configured keys.
+        </p>
+        <div class="field-group" style="margin-bottom:1rem;">
+          <label class="field-label">Gemini API Key</label>
+          <div class="pw-wrap">
+            <input type="password" id="geminiKey" class="field-input" placeholder="AIza••••••••••••"/>
+            <button type="button" class="pw-toggle" onclick="togglePwField('geminiKey')">👁</button>
+          </div>
+          <div id="geminiStatus" style="font-size:0.75rem;margin-top:0.3rem;color:var(--text-muted);">Loading...</div>
+        </div>
+        <div class="field-group" style="margin-bottom:1.25rem;">
+          <label class="field-label">OpenAI API Key</label>
+          <div class="pw-wrap">
+            <input type="password" id="openaiKey" class="field-input" placeholder="sk-••••••••••••"/>
+            <button type="button" class="pw-toggle" onclick="togglePwField('openaiKey')">👁</button>
+          </div>
+          <div id="openaiStatus" style="font-size:0.75rem;margin-top:0.3rem;color:var(--text-muted);">Loading...</div>
+        </div>
+        <div class="field-group" style="margin-bottom:1.25rem;">
+          <label class="field-label">OpenRouter API Key</label>
+          <div class="pw-wrap">
+            <input type="password" id="openrouterKey" class="field-input" placeholder="sk-or-v1-••••••••••••"/>
+            <button type="button" class="pw-toggle" onclick="togglePwField('openrouterKey')">👁</button>
+          </div>
+          <div id="openrouterStatus" style="font-size:0.75rem;margin-top:0.3rem;color:var(--text-muted);">Loading...</div>
+        </div>
+        <button class="scan-btn" style="width:100%;" onclick="saveSettings()">Save Configuration ⟶</button>
+      </div>
+    </div>
+
+    <!-- Telegram Notifications Card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">✈️ Telegram Notifications</span>
+        <span class="card-status" id="telegramTestStatus" style="font-size:0.8rem;display:none"></span>
+      </div>
+      <div style="padding:1rem 1.25rem;">
+        <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:1rem;">
+          Get alerts for scans with risk scores > 70 (HIGH/CRITICAL).
+        </p>
+        <div class="field-group" style="margin-bottom:1rem;">
+          <label class="field-label">Telegram Bot Token</label>
+          <div class="pw-wrap">
+            <input type="password" id="telegramBotToken" class="field-input" placeholder="123456:ABC-DEF1234••••••••••••"/>
+            <button type="button" class="pw-toggle" onclick="togglePwField('telegramBotToken')">👁</button>
+          </div>
+          <div id="telegramBotStatus" style="font-size:0.75rem;margin-top:0.3rem;color:var(--text-muted);">Loading...</div>
+        </div>
+        <div class="field-group" style="margin-bottom:1.25rem;">
+          <label class="field-label">Telegram Chat ID</label>
+          <div class="pw-wrap">
+            <input type="password" id="telegramChatId" class="field-input" placeholder="987654321"/>
+            <button type="button" class="pw-toggle" onclick="togglePwField('telegramChatId')">👁</button>
+          </div>
+          <div id="telegramChatStatus" style="font-size:0.75rem;margin-top:0.3rem;color:var(--text-muted);">Loading...</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <button class="scan-btn" style="background:#229ED9;color:white;border:none;" onclick="saveSettings()">Save Settings</button>
+          <button class="scan-btn" style="background:transparent;border:1px solid #229ED9;color:#229ED9;" onclick="testTelegram()">Test Alert 🔔</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Column 2: Scheduled & Account -->
+  <div style="display:flex;flex-direction:column;gap:1.5rem;">
+    <!-- Scheduled Scans Card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">⏰ Scheduled Scans</span>
+        <button class="vault-icon-btn" onclick="toggleScheduleForm()" title="Add schedule" style="font-size:1rem;width:28px;height:28px;">+</button>
+      </div>
+      <div id="scheduleForm" style="display:none;padding:1rem 1.25rem;border-bottom:1px solid var(--border);">
+        <div class="field-group" style="margin-bottom:0.75rem;">
+          <label class="field-label">Target URL</label>
+          <input type="text" id="schedUrl" class="field-input" placeholder="https://example.com"/>
+        </div>
+        <div class="field-group" style="margin-bottom:1rem;">
+          <label class="field-label">Frequency</label>
+          <select id="schedFreq" class="field-input" style="background:var(--surface);color:var(--text);cursor:pointer;">
+            <option value="hourly">Every Hour</option>
+            <option value="daily" selected>Every Day</option>
+            <option value="weekly">Every Week</option>
+          </select>
+        </div>
+        <button class="scan-btn" style="width:100%;font-size:0.82rem;" onclick="addSchedule()">Create Schedule</button>
+      </div>
+      <div id="schedulesList" style="padding:0.75rem 1.25rem;">
+        <p class="muted">Loading schedules...</p>
+      </div>
+    </div>
+
+    <!-- Account Info Card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">👤 Account Info</span>
+      </div>
+      <div style="padding:1rem 1.25rem;display:flex;flex-direction:column;gap:0.75rem;">
+        <div class="kv-row"><span class="kv-key">USERNAME</span><span class="kv-val">{{ current_user.username }}</span></div>
+        <div class="kv-row"><span class="kv-key">EMAIL</span><span class="kv-val">{{ current_user.email }}</span></div>
+        <div class="kv-row"><span class="kv-key">MEMBER SINCE</span><span class="kv-val">{{ current_user.created_at or '—' }}</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+// Load current key and notification status
+fetch('/api/settings/keys')
+  .then(r => r.json())
+  .then(d => {
+    if (d.ok) {
+      document.getElementById('geminiStatus').textContent = d.has_gemini ? `✓ Key set (${d.gemini_key})` : '✗ Not configured';
+      document.getElementById('geminiStatus').style.color = d.has_gemini ? 'var(--success)' : 'var(--warn)';
+      
+      document.getElementById('openaiStatus').textContent = d.has_openai ? `✓ Key set (${d.openai_key})` : '✗ Not configured';
+      document.getElementById('openaiStatus').style.color = d.has_openai ? 'var(--success)' : 'var(--warn)';
+      
+      document.getElementById('openrouterStatus').textContent = d.has_openrouter ? `✓ Key set (${d.openrouter_key})` : '✗ Not configured';
+      document.getElementById('openrouterStatus').style.color = d.has_openrouter ? 'var(--success)' : 'var(--warn)';
+      
+      document.getElementById('telegramBotStatus').textContent = d.has_telegram_bot_token ? `✓ Bot Token set (${d.telegram_bot_token})` : '✗ Not configured';
+      document.getElementById('telegramBotStatus').style.color = d.has_telegram_bot_token ? 'var(--success)' : 'var(--warn)';
+      
+      document.getElementById('telegramChatStatus').textContent = d.has_telegram_chat_id ? `✓ Chat ID set (${d.telegram_chat_id})` : '✗ Not configured';
+      document.getElementById('telegramChatStatus').style.color = d.has_telegram_chat_id ? 'var(--success)' : 'var(--warn)';
+    }
+  }).catch(() => {});
+
+function togglePwField(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+async function saveSettings() {
+  const gemini = document.getElementById('geminiKey').value.trim();
+  const openai = document.getElementById('openaiKey').value.trim();
+  const openrouter = document.getElementById('openrouterKey').value.trim();
+  const telegramBot = document.getElementById('telegramBotToken').value.trim();
+  const telegramChat = document.getElementById('telegramChatId').value.trim();
+  
+  const res = await fetch('/api/settings/keys', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      gemini_key: gemini, 
+      openai_key: openai,
+      openrouter_key: openrouter,
+      telegram_bot_token: telegramBot,
+      telegram_chat_id: telegramChat
+    })
+  });
+  const d = await res.json();
+  const st = document.getElementById('keysSaveStatus');
+  if (d.ok) {
+    st.textContent = '✓ Saved'; st.style.color = 'var(--success)'; st.style.display = 'inline';
+    setTimeout(() => { st.style.display = 'none'; }, 3000);
+    // Clear inputs so we don't display plain text keys after save
+    document.getElementById('geminiKey').value = '';
+    document.getElementById('openaiKey').value = '';
+    document.getElementById('openrouterKey').value = '';
+    document.getElementById('telegramBotToken').value = '';
+    document.getElementById('telegramChatId').value = '';
+    
+    // Reload statuses
+    fetch('/api/settings/keys')
+      .then(r => r.json())
+      .then(d => {
+        if (d.ok) {
+          document.getElementById('geminiStatus').textContent = d.has_gemini ? `✓ Key set (${d.gemini_key})` : '✗ Not configured';
+          document.getElementById('geminiStatus').style.color = d.has_gemini ? 'var(--success)' : 'var(--warn)';
+          document.getElementById('openaiStatus').textContent = d.has_openai ? `✓ Key set (${d.openai_key})` : '✗ Not configured';
+          document.getElementById('openaiStatus').style.color = d.has_openai ? 'var(--success)' : 'var(--warn)';
+          document.getElementById('openrouterStatus').textContent = d.has_openrouter ? `✓ Key set (${d.openrouter_key})` : '✗ Not configured';
+          document.getElementById('openrouterStatus').style.color = d.has_openrouter ? 'var(--success)' : 'var(--warn)';
+          document.getElementById('telegramBotStatus').textContent = d.has_telegram_bot_token ? `✓ Bot Token set (${d.telegram_bot_token})` : '✗ Not configured';
+          document.getElementById('telegramBotStatus').style.color = d.has_telegram_bot_token ? 'var(--success)' : 'var(--warn)';
+          document.getElementById('telegramChatStatus').textContent = d.has_telegram_chat_id ? `✓ Chat ID set (${d.telegram_chat_id})` : '✗ Not configured';
+          document.getElementById('telegramChatStatus').style.color = d.has_telegram_chat_id ? 'var(--success)' : 'var(--warn)';
+        }
+      });
+  } else {
+    st.textContent = '✗ ' + (d.error || 'Failed'); st.style.color = 'var(--danger)'; st.style.display = 'inline';
+  }
+}
+
+async function testTelegram() {
+  const telegramBot = document.getElementById('telegramBotToken').value.trim();
+  const telegramChat = document.getElementById('telegramChatId').value.trim();
+  
+  const st = document.getElementById('telegramTestStatus');
+  st.textContent = '⚡ Sending...'; st.style.color = 'var(--warn)'; st.style.display = 'inline';
+  
+  const res = await fetch('/api/settings/telegram/test', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      telegram_bot_token: telegramBot,
+      telegram_chat_id: telegramChat
+    })
+  });
+  const d = await res.json();
+  if (d.ok) {
+    st.textContent = '✓ Test Alert Sent!'; st.style.color = 'var(--success)';
+  } else {
+    st.textContent = '✗ Failed: ' + (d.error || 'Check fields'); st.style.color = 'var(--danger)';
+  }
+  setTimeout(() => { st.style.display = 'none'; }, 4000);
+}
+
+function toggleScheduleForm() {
+  const f = document.getElementById('scheduleForm');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+
+async function loadSchedules() {
+  const el = document.getElementById('schedulesList');
+  const res = await fetch('/api/schedules');
+  const d = await res.json();
+  if (!d.ok || !d.schedules.length) {
+    el.innerHTML = '<p class="muted">No scheduled scans. Click + to add one.</p>';
+    return;
+  }
+  el.innerHTML = d.schedules.map(s => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);">
+      <div>
+        <div style="font-weight:600;color:var(--text);font-size:0.88rem;">${esc(s.hostname)}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">${esc(s.frequency.toUpperCase())} · Next: ${esc(s.next_run_at?.slice(0,16) || '—')}</div>
+      </div>
+      <button onclick="removeSchedule(${s.id})" style="background:none;border:1px solid var(--danger);color:var(--danger);border-radius:6px;padding:0.2rem 0.6rem;cursor:pointer;font-size:0.78rem;">✖ Remove</button>
+    </div>`).join('');
+}
+
+async function addSchedule() {
+  const url = document.getElementById('schedUrl').value.trim();
+  const freq = document.getElementById('schedFreq').value;
+  if (!url) return alert('Please enter a target URL.');
+  const res = await fetch('/api/schedules', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({url, frequency: freq})
+  });
+  const d = await res.json();
+  if (d.ok) {
+    document.getElementById('schedUrl').value = '';
+    document.getElementById('scheduleForm').style.display = 'none';
+    loadSchedules();
+  } else { alert('Error: ' + (d.error || 'Failed to create schedule.')); }
+}
+
+async function removeSchedule(id) {
+  if (!confirm('Remove this scheduled scan?')) return;
+  const res = await fetch(`/api/schedules/${id}`, {method:'DELETE'});
+  const d = await res.json();
+  if (d.ok) loadSchedules();
+  else alert('Error: ' + (d.error || 'Could not remove.'));
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+loadSchedules();
+</script>
+{% endblock %}

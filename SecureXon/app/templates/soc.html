@@ -1,0 +1,425 @@
+{% extends "base.html" %}
+{% block title %}SOC Console — SecureXon{% endblock %}
+{% block content %}
+
+<!-- Vaultflow Top Header Bar -->
+<div class="vault-top-bar">
+  <div>
+    <div style="font-size: 0.8rem; font-family: var(--font-mono); color: #c084fc; margin-bottom: 0.25rem;">
+      SOC ENGINE &gt; Threat Intelligence Console
+    </div>
+    <h2 style="font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; color: var(--text); margin: 0;">
+      L1 SOC Analyst Console
+    </h2>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 1rem;">
+    <div class="stat-pill" style="background: var(--surface); border: 1px solid rgba(168, 85, 247, 0.2); border-radius: 12px; padding: 0.5rem 1.2rem;">
+      <span class="stat-val" id="statTotalAlerts" style="color: var(--text); font-weight: 700; font-size: 1.1rem;">0</span>
+      <span class="stat-lbl" style="font-size: 0.75rem; color: var(--text-muted); display: block;">Total Alerts</span>
+    </div>
+    <div class="stat-pill" style="background: var(--surface); border: 1px solid rgba(236, 72, 153, 0.3); border-radius: 12px; padding: 0.5rem 1.2rem;">
+      <span class="stat-val accent" id="statNewAlerts" style="color: #ec4899; font-weight: 700; font-size: 1.1rem;">0</span>
+      <span class="stat-lbl" style="font-size: 0.75rem; color: var(--text-muted); display: block;">New Active</span>
+    </div>
+    <div class="stat-pill" style="background: var(--surface); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 0.5rem 1.2rem;">
+      <span class="stat-val" id="statCriticalAlerts" style="color: #ef4444; font-weight: 700; font-size: 1.1rem;">0</span>
+      <span class="stat-lbl" style="font-size: 0.75rem; color: var(--text-muted); display: block;">High/Critical</span>
+    </div>
+  </div>
+</div>
+
+<!-- Main SOC layout containing left and right columns -->
+<div class="soc-layout">
+  
+  <!-- Left Side: Log Upload & Alert Queue List -->
+  <div>
+    <!-- Log Ingestion & Custom Rules Panel -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; padding-right: 1.25rem;">
+        <div class="dash-tabs" style="margin: 0; padding: 0; border: none; background: transparent; display: flex; gap: 0.5rem;">
+          <button id="socTabIngest" class="dash-tab-btn active" onclick="switchSocPanel('ingest')">Log Ingestion</button>
+          <button id="socTabRules" class="dash-tab-btn" onclick="switchSocPanel('rules')">Detection Rules</button>
+        </div>
+        <span class="card-status" id="ingestStatus" style="color: var(--success)">● Ready</span>
+      </div>
+      
+      <!-- Tab 1: Log Ingestion -->
+      <div id="socIngestView" style="padding: 1.25rem;">
+        <p class="muted" style="font-size: 0.85rem; margin-bottom: 1rem;">
+          Ingest server log files (Nginx or Apache Combined formats) to scan for threat vectors, or generate a mock attack log stream to simulate a live scanning session.
+        </p>
+        
+        <div class="upload-zone" onclick="document.getElementById('logFileInput').click()">
+          <span class="upload-icon">⇪</span>
+          <p style="font-family: var(--font-display); font-weight: 500; margin-bottom: 0.25rem;">Click to upload web server access logs</p>
+          <p class="muted" style="font-size: 0.75rem;">Supports access.log, combined.log, or raw txt</p>
+          <input type="file" id="logFileInput" accept=".log,.txt,text/plain" onchange="handleLogUpload(event)"/>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; justify-content: space-between;">
+          <button class="refresh-btn" style="background: rgba(79, 70, 229, 0.1); border-color: rgba(79, 70, 229, 0.3); color: #818cf8;" onclick="generateMockStream()">
+            ⚡ Generate Mock Attack Stream
+          </button>
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="refresh-btn" onclick="fetchAlerts()">↺ Refresh</button>
+            <button class="refresh-btn delete-all-btn" onclick="clearQueue()">✖ Clear DB</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Custom Rules Editor -->
+      <div id="socRulesView" style="padding: 1.25rem; display: none;">
+        <p class="muted" style="font-size: 0.85rem; margin-bottom: 1rem;">
+          Define custom regular expression rules to flag alerts in the ingested access logs.
+        </p>
+        
+        <div id="socRulesList" style="max-height: 220px; overflow-y: auto; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">
+          <p class="muted">Loading custom rules...</p>
+        </div>
+
+        <div class="rule-add-form" style="display: flex; flex-direction: column; gap: 0.5rem; border: 1px solid var(--border); padding: 0.75rem; border-radius: 8px; background: rgba(15, 23, 42, 0.2);">
+          <div style="display: flex; gap: 0.5rem;">
+            <input type="text" id="ruleName" class="field-input" placeholder="Rule Name (e.g. Admin Shell Access)" style="flex: 1; padding: 0.4rem; font-size: 0.8rem;"/>
+            <select id="ruleSeverity" class="field-input" style="width: 100px; padding: 0.4rem; font-size: 0.8rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); cursor: pointer;">
+              <option value="low">LOW</option>
+              <option value="medium" selected>MEDIUM</option>
+              <option value="high">HIGH</option>
+            </select>
+          </div>
+          <input type="text" id="rulePattern" class="field-input" placeholder="Regex Pattern (e.g. wp-config\\.php|\\?cmd=)" style="padding: 0.4rem; font-size: 0.8rem; font-family: var(--font-mono);"/>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <select id="ruleAttack" class="field-input" style="flex: 1; padding: 0.4rem; font-size: 0.8rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); cursor: pointer;">
+              <option value="SQL Injection Attempt">SQL Injection Attempt</option>
+              <option value="Cross-Site Scripting (XSS)">Cross-Site Scripting (XSS)</option>
+              <option value="Path Traversal Attempt">Path Traversal Attempt</option>
+              <option value="Credential Stuffing / Brute Force">Credential Stuffing / Brute Force</option>
+              <option value="Active Reconnaissance / Directory Fuzzing" selected>Active Reconnaissance / Directory Fuzzing</option>
+              <option value="Custom Detection">Custom Detection</option>
+            </select>
+            <button class="scan-btn" onclick="addSocRule()" style="padding: 0.4rem 1rem; font-size: 0.8rem; border-radius: 6px;">Add Rule</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert Queue List Card -->
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <span class="card-title">Triage Queue (Alerts)</span>
+        <div class="dash-tabs" style="margin: 0; padding: 0; border: none; background: transparent;">
+          <button id="filter-all" class="dash-tab-btn active" style="font-size: 0.75rem; padding: 0.25rem 0.5rem; margin-right: 0.25rem;" onclick="filterAlerts('all')">ALL</button>
+          <button id="filter-new" class="dash-tab-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem; margin-right: 0.25rem;" onclick="filterAlerts('new')">NEW</button>
+          <button id="filter-triaged" class="dash-tab-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem; margin-right: 0.25rem;" onclick="filterAlerts('in_progress')">TRIAGED</button>
+          <button id="filter-closed" class="dash-tab-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="filterAlerts('closed')">CLOSED</button>
+        </div>
+      </div>
+      
+      <div style="overflow-x: auto; max-height: 520px;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border); font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted);">
+              <th style="padding: 0.75rem 1rem;">ID</th>
+              <th style="padding: 0.75rem 1rem;">Timestamp</th>
+              <th style="padding: 0.75rem 1rem;">Attacker IP</th>
+              <th style="padding: 0.75rem 1rem;">Incident / Vector</th>
+              <th style="padding: 0.75rem 1rem;">Severity</th>
+              <th style="padding: 0.75rem 1rem;">Status</th>
+            </tr>
+          </thead>
+          <tbody id="alertsTableBody">
+            <tr>
+              <td colspan="6">
+                <div class="empty-state">
+                  <div class="empty-state-icon">🛡</div>
+                  <p>Queue is empty. Ingest logs or click 'Generate Mock Attack Stream' to begin threat hunting.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Selected Incident Details & Playbook Generator -->
+  <div>
+    <div class="card" style="height: 100%; display: flex; flex-direction: column;">
+      <div class="card-header">
+        <span class="card-title">Triage Details & Remediation</span>
+        <span id="detailStatusPill" class="status-badge" style="display: none;">NEW</span>
+      </div>
+      
+      <div id="noSelectedAlert" class="empty-state" style="flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+        <div class="empty-state-icon">🔍</div>
+        <p>Select an alert from the queue to view tactical details, MITRE mappings, and trigger AI remediation playbooks.</p>
+      </div>
+
+      <div id="alertDetailsContent" class="details-panel" style="display: none; padding: 1.25rem; flex: 1;">
+        <!-- Incident Info Grid -->
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 0.5rem;">
+          <div>
+            <span class="panel-section-title" style="display: block;">Attacker IP</span>
+            <span id="detailIp" class="accent" style="font-family: var(--font-mono); font-weight: 600;">—</span>
+          </div>
+          <div>
+            <span class="panel-section-title" style="display: block;">Severity</span>
+            <span id="detailSeverity">LOW</span>
+          </div>
+          <div>
+            <span class="panel-section-title" style="display: block;">MITRE Technique</span>
+            <span id="detailMitre" style="font-size: 0.85rem; font-weight: 500;">—</span>
+          </div>
+          <div>
+            <span class="panel-section-title" style="display: block;">Timestamp</span>
+            <span id="detailTime" style="font-size: 0.8rem; font-family: var(--font-mono);">—</span>
+          </div>
+        </div>
+
+        <div>
+          <span class="panel-section-title" style="display: block;">Triggering Log message</span>
+          <div id="detailLog" class="raw-log-container"></div>
+        </div>
+
+        <!-- Triage Actions -->
+        <div>
+          <span class="panel-section-title" style="display: block;">L1 Analyst Action</span>
+          <div class="triage-actions">
+            <button class="btn-triage ack" onclick="updateAlertStatus('in_progress')">✓ Acknowledge</button>
+            <button class="btn-triage resolve" onclick="updateAlertStatus('resolved')">✓ Resolve Alert</button>
+            <button class="btn-triage fp" onclick="updateAlertStatus('false_positive')">✗ False Positive</button>
+            <button class="btn-triage escalate" onclick="updateAlertStatus('escalated')">⚠ Escalate to L2</button>
+          </div>
+        </div>
+
+        <!-- AI Assistant Block -->
+        <div>
+          <span class="panel-section-title" style="display: block;">Incident Summary & Playbook</span>
+          <button id="aiTriageBtn" class="btn-ai-triage" onclick="askAiTriage()">
+            🤖 Ask AI Security Copilot
+          </button>
+          <div id="playbookResponse" class="playbook-container" style="margin-top: 0.75rem; max-height: 250px; overflow-y: auto;">
+            <p class="muted" style="font-size: 0.8rem; text-align: center; padding-top: 1.5rem;">
+              Click 'Ask AI Security Copilot' to generate incident response instructions.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div> <!-- Close soc-layout -->
+
+<!-- Defensive Analytics Charts Row -->
+<div class="results-grid" style="margin-bottom: 2rem; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem;">
+  
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <span class="card-title">Threat Breakdown</span>
+    </div>
+    <div style="padding: 1rem; height: 230px; position: relative;">
+      <canvas id="attackTypeChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <span class="card-title">Top Threat Actors (IP)</span>
+    </div>
+    <div style="padding: 1rem; height: 230px; position: relative;">
+      <canvas id="topIpsChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <span class="card-title">Incident Level Distribution</span>
+    </div>
+    <div style="padding: 1rem; height: 230px; position: relative;">
+      <canvas id="severityChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- MITRE ATT&CK Matrix Card -->
+<div class="card" style="margin-bottom: 2rem; margin-top: 1.5rem;">
+  <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+    <span class="card-title">⚔️ MITRE ATT&CK® Threat Mapping Matrix</span>
+    <span class="card-badge" style="background:rgba(168, 85, 247, 0.1); color:#c084fc;">Enterprise Matrix v14</span>
+  </div>
+  <div style="padding: 1.25rem;">
+    <p class="muted" style="font-size: 0.85rem; margin-bottom: 1.25rem;">
+      Real-time visualization of detected attacker behaviors mapped against the MITRE ATT&CK framework. Highlighted cells indicate active alerts in the triage queue.
+    </p>
+    
+    <div class="mitre-matrix-container" style="display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 0.75rem;">
+      
+      <!-- Tactic 1: Recon -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Reconnaissance</div>
+        <div class="mitre-cell" id="mitre-T1595" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Active Scanning</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1595</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1593" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Search Open Sites</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1593</span>
+        </div>
+      </div>
+
+      <!-- Tactic 2: Resource Dev -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Resource Dev</div>
+        <div class="mitre-cell" id="mitre-T1583" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Acquire Infra</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1583</span>
+        </div>
+      </div>
+
+      <!-- Tactic 3: Initial Access -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Initial Access</div>
+        <div class="mitre-cell" id="mitre-T1190" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Exploit Public App</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1190</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1566" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Phishing</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1566</span>
+        </div>
+      </div>
+
+      <!-- Tactic 4: Execution -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Execution</div>
+        <div class="mitre-cell" id="mitre-T1059" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Command Interpreter</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1059</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1204" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">User Execution</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1204</span>
+        </div>
+      </div>
+
+      <!-- Tactic 5: Persistence -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Persistence</div>
+        <div class="mitre-cell" id="mitre-T1505" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Server Software Component</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1505.003</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1098" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Account Manipulation</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1098</span>
+        </div>
+      </div>
+
+      <!-- Tactic 6: Privilege Escalation -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Priv Escalation</div>
+        <div class="mitre-cell" id="mitre-T1068" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Exploitation for Escalation</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1068</span>
+        </div>
+      </div>
+
+      <!-- Tactic 7: Defense Evasion -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Defense Evasion</div>
+        <div class="mitre-cell" id="mitre-T1027" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Obfuscated Files/Info</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1027</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1562" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Impair Defenses</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1562</span>
+        </div>
+      </div>
+
+      <!-- Tactic 8: Credential Access -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Cred Access</div>
+        <div class="mitre-cell" id="mitre-T1110" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Brute Force</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1110</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1003" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Cred Dumping</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1003</span>
+        </div>
+      </div>
+
+      <!-- Tactic 9: Discovery -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Discovery</div>
+        <div class="mitre-cell" id="mitre-T1082" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">System Info Discovery</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1082</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1083" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">File/Dir Discovery</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1083</span>
+        </div>
+      </div>
+
+      <!-- Tactic 10: Lateral Movement -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Lateral Movement</div>
+        <div class="mitre-cell" id="mitre-T1021" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Remote Services</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1021</span>
+        </div>
+      </div>
+
+      <!-- Tactic 11: Collection -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Collection</div>
+        <div class="mitre-cell" id="mitre-T1119" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Local Data Collection</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1119</span>
+        </div>
+      </div>
+
+      <!-- Tactic 12: C2 -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">C2 Channel</div>
+        <div class="mitre-cell" id="mitre-T1071" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Application Protocol</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1071</span>
+        </div>
+      </div>
+
+      <!-- Tactic 13: Exfiltration -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Exfiltration</div>
+        <div class="mitre-cell" id="mitre-T1048" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Alt Protocol Exfil</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1048</span>
+        </div>
+      </div>
+
+      <!-- Tactic 14: Impact -->
+      <div class="mitre-column" style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="mitre-header" style="background: rgba(255,255,255,0.05); padding: 0.5rem; font-size: 0.75rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--border);">Impact</div>
+        <div class="mitre-cell" id="mitre-T1491" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Defacement</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1491</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1486" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 0.5rem; font-size: 0.72rem; border-radius: 6px; min-height: 54px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;">
+          <span style="font-weight: 600;">Data Encryption</span>
+          <span style="color: var(--text-muted); font-size: 6.5pt;">T1486</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/soc.js') }}"></script>
+{% endblock %}

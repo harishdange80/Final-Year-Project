@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SecureXon{% endblock %}
+{% block content %}<!-- Vaultflow Top Header Bar (Image 1) -->
+<div class="vault-top-bar">
+  <div>
+    <div style="font-size: 0.8rem; font-family: var(--font-mono); color: #c084fc; margin-bottom: 0.25rem;">
+      DASHBOARD &gt; SecureXon Engine
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <h2 style="font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; color: #ffffff; margin: 0;">
+        SecureXon Engine
+      </h2>
+      <button onclick="document.getElementById('urlInput').focus()" class="vault-icon-btn" style="width: 36px; height: 36px; border-radius: 50%; font-size: 1.1rem; background: linear-gradient(135deg, #a855f7, #6366f1); border: none; color: #ffffff;" title="Quick New Scan">
+        +
+      </button>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 2rem;">
+    <div class="dash-stats" id="dashStats" style="display: flex; gap: 1rem;">
+      <div class="stat-pill" style="background: var(--surface); border: 1px solid rgba(168, 85, 247, 0.2); border-radius: 12px; padding: 0.5rem 1.2rem;">
+        <span class="stat-val" id="statTotal" style="color: var(--text); font-weight: 700; font-size: 1.1rem;">—</span>
+        <span class="stat-lbl" style="font-size: 0.75rem; color: var(--text-muted); display: block;">Total Scans</span>
+      </div>
+      <div class="stat-pill" style="background: var(--surface); border: 1px solid rgba(236, 72, 153, 0.3); border-radius: 12px; padding: 0.5rem 1.2rem;">
+        <span class="stat-val accent" id="statHigh" style="color: var(--secondary); font-weight: 700; font-size: 1.1rem;">—</span>
+        <span class="stat-lbl" style="font-size: 0.75rem; color: var(--text-muted); display: block;">High Risk</span>
+      </div>
+      <div class="stat-pill" style="background: var(--surface); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 12px; padding: 0.5rem 1.2rem;">
+        <span class="stat-val" id="statLimit" style="color: var(--primary); font-weight: 700; font-size: 1.1rem;">12/min</span>
+        <span class="stat-lbl" style="font-size: 0.75rem; color: var(--text-muted); display: block;">Scan Quota</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Vaultflow Horizontal Sub-Nav Tabs -->
+<div class="vault-nav-tabs" style="margin-bottom: 2rem;">
+  <button id="tabBtnScan" class="vault-tab-link active" style="background:none; border:none; cursor:pointer;" onclick="switchTab('scan')">Scan Console</button>
+  <button id="tabBtnAnalytics" class="vault-tab-link" style="background:none; border:none; cursor:pointer;" onclick="switchTab('analytics')">Analytics Dashboard</button>
+</div>
+
+<!-- Scan Console View Wrapper -->
+<div id="scanConsoleView">
+
+  <!-- Target Acquisition Form Card -->
+  <div class="card scan-card">
+    <div class="card-header">
+      <span class="card-title">Target Acquisition</span>
+      <span class="card-status" id="scanStatus" style="color: var(--success)">● Ready</span>
+    </div>
+    <div class="scan-form">
+      <div class="input-group">
+        <span class="input-prefix">⌖</span>
+        <input type="text" id="urlInput" class="scan-input"
+               placeholder="example.com  or  https://example.com"
+               autocomplete="off" spellcheck="false"/>
+        <button id="scanBtn" class="scan-btn" onclick="startScan()">
+          Run Scan <span class="btn-arrow">⟶</span>
+        </button>
+      </div>
+      <div id="inputError" class="input-error" style="display:none"></div>
+
+      <div class="modules">
+        <label class="module-toggle"><input type="checkbox" id="opt-ports"      checked><span class="toggle-pill">Port Scan</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-full-ports"        ><span class="toggle-pill">Full Ports (Top 1000)</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-headers"    checked><span class="toggle-pill">Headers</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-tech"       checked><span class="toggle-pill">Tech Detect</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-cve"        checked><span class="toggle-pill">CVE Lookup</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-subdomains" checked><span class="toggle-pill">Subdomains</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-dirs"             ><span class="toggle-pill">Dir Brute</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-ssl"        checked><span class="toggle-pill">SSL/TLS</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-dns"        checked><span class="toggle-pill">DNS Records</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-robots"     checked><span class="toggle-pill">Robots.txt</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-whois"      checked><span class="toggle-pill">Whois Lookup</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-cookies"    checked><span class="toggle-pill">Cookie Analyzer</span></label>
+        <label class="module-toggle"><input type="checkbox" id="opt-cors"       checked><span class="toggle-pill">CORS Scan</span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real-Time Scan Console Card -->
+  <div class="card" id="scanConsoleCard" style="display:none; margin-top: 1.5rem; border-color: var(--primary);">
+    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; padding: 0.75rem 1.25rem;">
+      <span class="card-title" style="color:var(--primary); font-family:var(--font-mono); font-size:0.9rem;">⚡ SECUREXON LIVE ENGINE CONSOLE</span>
+      <span class="pulse-dot" style="width:10px; height:10px; border-radius:50%; background:var(--primary); box-shadow: 0 0 8px var(--primary); animation: pulse 1.5s infinite alternate;"></span>
+    </div>
+    <div style="padding:1rem; background:#020617; font-family:var(--font-mono); font-size:0.85rem; color:#00ffcc; max-height:220px; overflow-y:auto; border-radius: 0 0 12px 12px; border-top: 1px solid var(--border);" id="scanConsoleLogs">
+      <div style="color:var(--text-muted);">[SYSTEM] Awaiting target deployment...</div>
+    </div>
+  </div>
+
+  <!-- Results Section -->
+  <div id="resultsArea" style="display:none">
+
+    <!-- Risk Summary Banner -->
+    <div class="risk-banner" id="riskBanner">
+      <div class="risk-left">
+        <span class="risk-label">Risk Level</span>
+        <span class="risk-level" id="riskLevel">—</span>
+      </div>
+      
+      <div class="risk-gauge">
+        <div class="gauge-track">
+          <div class="gauge-fill" id="gaugeFill"></div>
+        </div>
+        <span class="gauge-score" id="gaugeScore">— / 100</span>
+      </div>
+      
+      <div>
+        <span class="risk-label">Target Host</span>
+        <span class="risk-host" id="riskHost">—</span>
+      </div>
+      
+      <div class="export-btns" id="exportBtns" style="display:none">
+        <button class="export-btn" onclick="exportJSON()">↓ Export JSON</button>
+        <button class="export-btn" onclick="exportPDF()">↓ Export PDF</button>
+        <button class="export-btn" onclick="printReport()" style="background:linear-gradient(135deg,#a855f7,#6366f1);border:none;color:#fff;">🖨 Print Report</button>
+      </div>
+    </div>
+
+    <!-- Hints/Vulnerability Findings -->
+    <div id="hintsSection" class="card hints-card" style="display:none">
+      <div class="card-header">
+        <span class="card-title">⚠ Security Findings & Recommendations</span>
+      </div>
+      <ul class="hints-list" id="hintsList"></ul>
+    </div>
+
+    <!-- Quick Metadata Results Grid -->
+    <div class="results-grid">
+      <div class="card result-card" id="cardIp" style="display:none">
+        <div class="card-header">
+          <span class="card-title">IP & Domain Details</span>
+          <span class="card-icon">◈</span>
+        </div>
+        <div id="ipContent" class="result-body"></div>
+      </div>
+      
+      <div class="card result-card" id="cardTech" style="display:none">
+        <div class="card-header">
+          <span class="card-title">Technology Stack</span>
+          <span class="card-icon">⬡</span>
+        </div>
+        <div id="techContent" class="result-body"></div>
+      </div>
+      
+      <div class="card result-card" id="cardHttp" style="display:none">
+        <div class="card-header">
+          <span class="card-title">HTTP Response</span>
+          <span class="card-icon">↯</span>
+        </div>
+        <div id="httpContent" class="result-body"></div>
+      </div>
+      
+      <div class="card result-card" id="cardSsl" style="display:none">
+        <div class="card-header">
+          <span class="card-title">SSL/TLS Certificate</span>
+          <span class="card-icon">🛡</span>
+        </div>
+        <div id="sslContent" class="result-body"></div>
+      </div>
+
+      <div class="card result-card" id="cardWhois" style="display:none">
+        <div class="card-header">
+          <span class="card-title">Whois Registry</span>
+          <span class="card-icon">⏳</span>
+        </div>
+        <div id="whoisContent" class="result-body"></div>
+      </div>
+
+      <div class="card result-card" id="cardShodan" style="display:none">
+        <div class="card-header">
+          <span class="card-title">Shodan Intelligence</span>
+          <span class="card-icon">👁</span>
+        </div>
+        <div id="shodanContent" class="result-body"></div>
+      </div>
+    </div>
+
+    <!-- Detailed Module Cards -->
+    <div class="card" id="cardPorts" style="display:none">
+      <div class="card-header">
+        <span class="card-title">Port Scan</span>
+        <span id="portSummary" class="card-badge"></span>
+      </div>
+      <div id="portsContent" class="ports-grid"></div>
+    </div>
+
+    <div class="card" id="cardHeaders" style="display:none">
+      <div class="card-header">
+        <span class="card-title">Security Headers</span>
+        <span id="headerSummary" class="card-badge"></span>
+      </div>
+      <div id="headersContent" class="headers-table"></div>
+    </div>
+
+    <div class="card" id="cardSubdomains" style="display:none">
+      <div class="card-header">
+        <span class="card-title">Subdomain Mapping</span>
+        <span id="subSummary" class="card-badge"></span>
+      </div>
+      <div id="subdomainsContent" class="sub-table"></div>
+    </div>
+
+    <div class="card" id="cardDirs" style="display:none">
+      <div class="card-header">
+        <span class="card-title">Directory Discovery</span>
+        <span id="dirSummary" class="card-badge"></span>
+      </div>
+      <div id="dirsContent" class="dir-table"></div>
+    </div>
+
+    <div class="card" id="cardDns" style="display:none">
+      <div class="card-header">
+        <span class="card-title">DNS Mail Security</span>
+        <span id="dnsSummary" class="card-badge"></span>
+      </div>
+      <div id="dnsContent" class="headers-table"></div>
+    </div>
+
+    <div class="card" id="cardRobots" style="display:none">
+      <div class="card-header">
+        <span class="card-title">Robots.txt Analysis</span>
+        <span id="robotsSummary" class="card-badge"></span>
+      </div>
+      <div id="robotsContent" class="dir-table"></div>
+    </div>
+
+    <div class="card" id="cardCve" style="display:none">
+      <div class="card-header">
+        <span class="card-title">CVE Vulnerability Lookup</span>
+      </div>
+      <div id="cveContent" style="padding:1rem;"></div>
+    </div>
+
+    <div class="card" id="cardCookies" style="display:none">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="card-title">🍪 Cookie Security Flags</span>
+        <span id="cookieSummary" class="card-badge"></span>
+      </div>
+      <div id="cookiesContent" class="headers-table"></div>
+    </div>
+
+    <div class="card" id="cardCors" style="display:none">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="card-title">🔒 CORS Configuration Status</span>
+        <span id="corsSummary" class="card-badge"></span>
+      </div>
+      <div id="corsContent" style="padding:1rem;"></div>
+    </div>
+
+  </div>
+
+  <!-- Comparison Trigger Floating Bar -->
+  <div id="compareTriggerBar" style="display:none; justify-content:space-between; align-items:center; background:rgba(99, 102, 241, 0.15); border:1px dashed var(--primary); border-radius:12px; padding:0.75rem 1.25rem; margin-bottom:1.5rem;">
+    <span style="font-size:0.85rem; font-weight:600; color:var(--text);">Selected 2 scans for comparative threat mapping matrix.</span>
+    <button class="scan-btn" onclick="triggerScanComparison()" style="padding:0.4rem 1.2rem; font-size:0.8rem; border-radius:6px;">Compare Selected Scans ⟶</button>
+  </div>
+
+  <!-- Scan History Card -->
+  <div class="card history-card" id="history-section">
+    <div class="card-header">
+      <span class="card-title">Scan History</span>
+      <div style="display: flex; gap: 0.5rem;">
+        <button class="refresh-btn" onclick="loadHistory()">↺ Refresh</button>
+        <button class="refresh-btn delete-all-btn" onclick="clearHistory()">✖ Clear All</button>
+      </div>
+    </div>
+    <div id="historyContent" class="history-body">
+      <p class="muted">Loading history...</p>
+    </div>
+  </div>
+
+</div> <!-- Close scanConsoleView -->
+
+<!-- Analytics Console View Wrapper -->
+<div id="analyticsView" style="display:none">
+
+  <!-- Row 1: Metric Cards with Visual Indicators -->
+  <div style="display:grid; grid-template-columns: repeat(3,1fr); gap:1.5rem; margin-bottom:1.5rem;">
+
+    <!-- Avg Risk Score + SVG Gauge -->
+    <div class="card result-card" style="margin-bottom:0">
+      <div class="card-header">
+        <span class="card-title">Average Risk Score</span>
+        <span class="card-icon">◈</span>
+      </div>
+      <div class="result-body" style="display:flex; align-items:center; justify-content:center; gap:1.5rem; padding:1rem 0;">
+        <div style="position:relative; width:88px; height:88px; flex-shrink:0;">
+          <svg width="88" height="88" viewBox="0 0 88 88">
+            <circle cx="44" cy="44" r="36" fill="none" stroke="rgba(99,102,241,0.12)" stroke-width="9"/>
+            <circle id="avgScoreArc" cx="44" cy="44" r="36" fill="none" stroke="url(#gaugeGrad)" stroke-width="9"
+              stroke-dasharray="226.2" stroke-dashoffset="226.2" stroke-linecap="round"
+              transform="rotate(-90 44 44)" style="transition:stroke-dashoffset 1.4s cubic-bezier(.4,0,.2,1);"/>
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#6366f1"/>
+                <stop offset="100%" stop-color="#a855f7"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column;">
+            <span id="metricAvgScore" style="font-family:var(--font-display); font-size:1.3rem; font-weight:800; color:var(--text); line-height:1;">—</span>
+            <span style="font-size:6pt; color:var(--text-muted);">/100</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.4rem;">Security Rating</div>
+          <div id="avgScoreLabel" style="font-size:1rem; font-weight:700; color:var(--primary);">—</div>
+          <div id="avgScoreDesc" style="font-size:7pt; color:var(--text-muted); margin-top:0.2rem;">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Total CVEs Found -->
+    <div class="card result-card" style="margin-bottom:0">
+      <div class="card-header">
+        <span class="card-title">Total CVEs Found</span>
+        <span class="card-icon" style="color:#ff3860;">⚠</span>
+      </div>
+      <div class="result-body" style="padding:1rem 0;">
+        <div style="text-align:center; font-family:var(--font-display); font-size:2.6rem; font-weight:800; color:#ff3860; line-height:1;">
+          <span id="metricTotalCve">—</span>
+        </div>
+        <div id="metricCveBreakdown" style="text-align:center; font-size:7pt; color:var(--text-muted); margin-top:0.5rem;"></div>
+        <div style="margin-top:0.8rem; height:4px; border-radius:2px; background:rgba(255,56,96,0.12); overflow:hidden;">
+          <div id="cveScoreBar" style="height:100%; background:linear-gradient(90deg,#ff3860,#ff6b6b); border-radius:2px; width:0%; transition:width 1.2s ease;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Risk Distribution Progress Bars -->
+    <div class="card result-card" style="margin-bottom:0">
+      <div class="card-header">
+        <span class="card-title">Risk Breakdown</span>
+        <span class="card-icon">↯</span>
+      </div>
+      <div class="result-body" style="display:flex; flex-direction:column; gap:0.75rem; padding:0.75rem 0;">
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:7.5pt; margin-bottom:0.3rem;">
+            <span style="color:#00ff88; font-weight:600;">LOW RISK</span>
+            <span id="metricLowRisk" style="color:#00ff88; font-weight:700;">—</span>
+          </div>
+          <div style="height:7px; background:rgba(0,255,136,0.1); border-radius:4px; overflow:hidden;">
+            <div id="barLow" style="height:100%; background:linear-gradient(90deg,#00ff88,#00e5bb); border-radius:4px; width:0%; transition:width 1.1s ease;"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:7.5pt; margin-bottom:0.3rem;">
+            <span style="color:#ffb800; font-weight:600;">MEDIUM RISK</span>
+            <span id="metricMedRisk" style="color:#ffb800; font-weight:700;">—</span>
+          </div>
+          <div style="height:7px; background:rgba(255,184,0,0.1); border-radius:4px; overflow:hidden;">
+            <div id="barMed" style="height:100%; background:linear-gradient(90deg,#ffb800,#ff9500); border-radius:4px; width:0%; transition:width 1.1s ease;"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:7.5pt; margin-bottom:0.3rem;">
+            <span style="color:#ff3860; font-weight:600;">HIGH RISK</span>
+            <span id="metricMedHighRisk" style="color:#ff3860; font-weight:700;">—</span>
+          </div>
+          <div style="height:7px; background:rgba(255,56,96,0.1); border-radius:4px; overflow:hidden;">
+            <div id="barHigh" style="height:100%; background:linear-gradient(90deg,#ff3860,#ff6b35); border-radius:4px; width:0%; transition:width 1.1s ease;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Risk Score Trend + Distribution Doughnut -->
+  <div style="display:grid; grid-template-columns:2fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header">
+        <span class="card-title">Risk Score Trend</span>
+        <span style="font-size:7pt; color:var(--text-muted); font-family:var(--font-mono);">CHRONOLOGICAL · LAST 30 SCANS</span>
+      </div>
+      <div style="padding:1rem; height:250px; position:relative">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header">
+        <span class="card-title">Risk Level Distribution</span>
+      </div>
+      <div style="padding:0.75rem; height:250px; position:relative; display:flex; align-items:center; justify-content:center;">
+        <canvas id="distributionChart"></canvas>
+        <div style="position:absolute; text-align:center; pointer-events:none;">
+          <div id="distCenterNum" style="font-family:var(--font-display); font-size:1.6rem; font-weight:800; color:var(--text); line-height:1;">—</div>
+          <div style="font-size:7pt; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Scans</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: CVE Chart + Headers Compliance -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header">
+        <span class="card-title">CVEs Detected per Scan</span>
+        <span style="font-size:7pt; color:var(--text-muted); font-family:var(--font-mono);">LAST 15 SCANS</span>
+      </div>
+      <div style="padding:1rem; height:220px; position:relative">
+        <canvas id="cveChart"></canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header">
+        <span class="card-title">Security Headers Compliance</span>
+        <span style="font-size:7pt; color:var(--text-muted); font-family:var(--font-mono);">AVG ACROSS SCANS</span>
+      </div>
+      <div style="padding:1rem; height:220px; position:relative">
+        <canvas id="headersChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4: Open Ports + Most Scanned Targets -->
+  <div style="display:grid; grid-template-columns:1fr 1.6fr; gap:1.5rem; margin-bottom:1.5rem;">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header">
+        <span class="card-title">Open Ports per Scan</span>
+        <span style="font-size:7pt; color:var(--text-muted); font-family:var(--font-mono);">EXPOSURE OVERVIEW</span>
+      </div>
+      <div style="padding:1rem; height:230px; position:relative">
+        <canvas id="portsChart"></canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header">
+        <span class="card-title">Most Scanned Targets</span>
+        <span style="font-size:7pt; color:var(--text-muted); font-family:var(--font-mono);">TOP 10 ASSETS</span>
+      </div>
+      <div style="padding:1rem; height:230px; position:relative">
+        <canvas id="targetsChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>
+{% endblock %}
+
